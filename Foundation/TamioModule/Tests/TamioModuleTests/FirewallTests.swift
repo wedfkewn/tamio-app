@@ -49,7 +49,7 @@ final class FirewallTests: XCTestCase {
         XCTAssertTrue(FirewallCommands.detect.contains("firewall:none"))
         XCTAssertTrue(FirewallCommands.list(.ufw).contains("ufw status numbered"))
         XCTAssertTrue(FirewallCommands.list(.firewalld).contains("firewall-cmd --list-all"))
-        XCTAssertTrue(FirewallCommands.list(.nftables).contains("nft list ruleset"))
+        XCTAssertTrue(FirewallCommands.list(.nftables).contains("LC_ALL=C nft -a list ruleset"), "handles only come with -a")
     }
 
     // MARK: - Rules
