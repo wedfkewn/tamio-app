@@ -44,4 +44,6 @@
 | macOS 进程页：共享解析、Uptime 列、信号二次确认 | `Application/Tamio/Interface/Monitor/MacProcessesAndContainers.swift` |
 | Docker / Podman 模块（引擎识别三态、容器列表/启停/日志/详情、stats、镜像、网络、卷、Compose） | `Foundation/TamioModule/Sources/TamioModule/Containers/` |
 | 定时任务模块（Cron 表达式与下次执行时间、Crontab 文档往返编辑、原子替换+校验和冲突检测、Systemd Timer 列表） | `Foundation/TamioModule/Sources/TamioModule/Cron/` |
+| 防火墙模块（UFW / firewalld / nftables 四态识别、规则解析、端口与 IP 校验、防锁死、快照 + setsid 60 秒自动回滚） | `Foundation/TamioModule/Sources/TamioModule/Firewall/` |
+| 软件包管理模块（apt / pacman / dnf 识别、已装与可更新列表、包名白名单、非交互命令、需交互提示识别） | `Foundation/TamioModule/Sources/TamioModule/Packages/` |
 | `ps` 统一 `LC_ALL=C`、`SystemdController.journal` 未知返回 `nil`（P2-1） | `Processes/ServerProcess.swift`、`Processes/ProcessCommands.swift`、`Systemd/SystemdController.swift` |

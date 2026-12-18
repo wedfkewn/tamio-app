@@ -62,20 +62,38 @@ Systemd / Journalctl / 进程管理 → Docker·Podman → 定时任务 → 防�
 | Systemd Timer | `systemctl list-timers --all` 行解析（NEXT / LAST 日期按服务器时区解析，`-` 与 `n/a` 为 `nil`；报错文本行忽略）；启停 / enable / disable 复用 `SystemdCommands` 的单元名校验 | `Cron/CronParser.swift`、`Cron/CronController.swift` | `CronTests`（`testTimerRowsAreParsed`、`testAnUnconnectedShellAnswersNil`） | ✅ |
 | 定时任务界面（列表、新建表单、启停按钮、下次执行预览） | — | — | — | ❌（下一轮接线） |
 
-## WP5 防火墙（未开始，第三批）
+## WP5 防火墙（模块层已交付，UI 未接线）
 
-- UFW / firewalld / nftables 自动识别、规则查看 / 增删、端口与白名单、防锁死（修改前检查 SSH 端口与当前连接）、回滚（保存快照并在超时未确认时恢复）。状态：❌
+| 项 | 实现 | 文件 | 测试 | 状态 |
+|---|---|---|---|---|
+| 自动识别 + 四态 | `FirewallCommands.detect`（`command -v ufw` → `firewall-cmd` → `nft` → `firewall:none`）；`FirewallAvailability.available(kind) / missing / noPermission / unknown`；`FirewallParser.permissionDenied` 识别 EPERM / "you need to be root" / sudo 口令提示，无权限不当「没有」 | `Firewall/FirewallCommands.swift`、`Firewall/FirewallParser.swift`、`Firewall/FirewallModels.swift` | `FirewallTests`（`testAvailabilityHasFourStates`、`testPermissionIsNotMissing`） | ✅ |
+| 规则读取 | ufw `status numbered`（规则号、端口/协议、ALLOW/DENY、来源、`(v6)` 列、范围端口、尾部注释）；firewalld `--list-all`（`ports:` 与 `rich rules:`）；nft `list ruleset` 链内 `dport ... accept/drop/reject`、`saddr`、`# handle N`。读失败/拒绝 ≠ 空规则（`FirewallRulesRead.rules / noPermission / failed`） | `Firewall/FirewallParser.swift`、`Firewall/FirewallController.swift` | `FirewallTests`（`testUFWRules`、`testFirewalldRules`、`testNFTablesRules`） | ✅ |
+| 端口 / IP 校验 | 端口 1…65535；`isValidIPv4`（点分四段、无前导零，和 inet_pton 同口径）与 `isValidIPv4OrCIDR`（0…32）；不合法的地址直接 `nil`，不生成命令 | `Firewall/FirewallParser.swift` | `FirewallTests`（`testIPv4AndCIDRValidation`、`testRuleCommandsAreValidatedAndQuoted`） | ✅ |
+| 增删规则命令 | `FirewallCommands.rule(kind, action, port, transport, source)`：ufw `allow/deny <port>/<proto>` 或 `proto … from <src> to any port <n>`；firewalld `--permanent --add-port=` 或 rich rule + `--reload`；nft `add rule inet filter input …`；`removeRule` 只接受本模块生成的 id（ufw 数字、`port:`/`rich:`、nft handle），其余拒绝 | `Firewall/FirewallCommands.swift` | `FirewallTests`（`testRemoveCommandsOnlyAcceptRuleIDSTheyBuilt`） | ✅ |
+| 防锁死 | `FirewallParser.sshPort(fromSSHConnection:)` 取 `$SSH_CONNECTION` 第 4 段；`FirewallGuard.risk(adding:)` / `risk(removing:)` → `safe / closesCurrentSSH(port:) / unknownCurrentPort`（拒绝 ssh 端口或删除 ssh 放行规则时拦住；未知端口如实告知） | `Firewall/FirewallParser.swift`（`FirewallGuard`） | `FirewallTests`（`testGuardAgainstCuttingTheCurrentSSHSession`、`testSSHPortFromSSHConnection`） | ✅ |
+| 快照 + 不依赖 SSH 通道的 60 秒自动回滚 | `snapshot(kind, token)` 存当前规则到 `/tmp/tamio-fw-<token>.snap`；`armed(apply, undo, token, seconds: 60)` 把 undo 写入 `/tmp/tamio-fw-<token>.sh`，用 `setsid sh -c 'sleep 60; [ -f "$0" ] && sh "$0"; rm -f "$0"'` 后台定时，连接断了也会回滚；`confirm(token)` 删脚本即保留改动。token 白名单 `[A-Za-z0-9]{8,64}` | `Firewall/FirewallCommands.swift`、`Firewall/FirewallController.swift` | `FirewallTests`（`testArmedChangeSchedulesADetachedRollback`、`testAnUnconnectedShellAnswersUnknown`） | ✅ |
+| 不自动配置免密 sudo | 所有命令以当前用户身份执行，不写 sudoers、不调用 sudo | 同上 | — | ✅ |
+| 防火墙界面（规则列表、添加/删除、确认与回显） | — | — | — | ❌（下一批 UI 接线） |
 
-## WP6 软件包管理（未开始，第三批）
+## WP6 软件包管理（模块层已交付，UI 未接线）
 
-- 识别 APT / Pacman / DNF；已装查询、搜索、可更新列表、安装 / 卸载 / 升级、日志；需要交互输入时切到终端。状态：❌
+| 项 | 实现 | 文件 | 测试 | 状态 |
+|---|---|---|---|---|
+| 自动识别 | `PackageCommands.detect`：apt-get+dpkg-query → `package:apt`，pacman → `package:pacman`，dnf+rpm → `package:dnf`，否则 `package:none`；`PackageManagerAvailability.available / missing / unknown` | `Packages/PackageCommands.swift`、`Packages/PackageParser.swift` | `PackageTests`（`testAvailability`） | ✅ |
+| 已安装列表 | `dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\n'`；`pacman -Q`；`rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\n'`（全部 `LC_ALL=C`） | `Packages/PackageParser.swift`、`Packages/PackageCommands.swift` | `PackageTests`（`testInstalledListings`） | ✅ |
+| 可更新列表 | `apt list --upgradable`（当前版本取自 `[upgradable from: …]`）；`pacman -Qu`（去 `[ignored]`）；`dnf -q check-update`（去 `.arch`，遇到 `Obsoleting Packages` 停止；当前版本未知给 `nil` 不编造） | 同上 | `PackageTests`（`testUpgradableListings`） | ✅ |
+| 包名白名单 | `PackageCommands.isValidPackageName`：非空、≤200、首字符字母或数字（**禁 `-` 开头**）、字符集 `[A-Za-z0-9+._-:@]`；任一名不合法整条命令拒绝 | `Packages/PackageCommands.swift` | `PackageTests`（`testPackageNamesAreWhitelisted`） | ✅ |
+| 非交互执行 | 安装 / 卸载 / 全量升级：`DEBIAN_FRONTEND=noninteractive apt-get install -y`、`pacman -S --noconfirm`、`dnf -y install` 等；`refreshIndex`（apt `apt-get update`、dnf `makecache`，pacman 不给不安全的 `-Sy`） | 同上 | `PackageTests`（`testNonInteractiveCommands`） | ✅ |
+| 需交互时切终端 | `PackageParser.needsTerminal` 识别 `[Y/n]`、`Do you want to continue`、`password for`、`a terminal is required…` 等提示，由调用方把手动命令交给终端而不是报成功 | `Packages/PackageParser.swift`、`Packages/PackageController.swift` | `PackageTests`（`testPromptsThatNeedTheTerminal`） | ✅ |
+| 软件包界面（列表、搜索、安装 / 卸载 / 升级确认） | — | — | — | ❌（下一批 UI 接线；搜索命令解析也未做） |
 
-## 第二批交付摘要（分支 `feat/phase2-ops-2`）
+## 第三批交付摘要（分支 `feat/phase2-ops-3`）
 
-- 复审 P2-1：`ProcessListParser.listCommand` 与 `ProcessCommands.kill` 的 `ps` 前加 `LC_ALL=C`；`SystemdController.journal` 改为 `[JournalEntry]?`（问不到是 `nil`，问到但没有条目才是 `[]`），补 `testPSRunsInTheCLocale`。
-- 新增 `Foundation/TamioModule/Sources/TamioModule/Containers/`（`ContainerModels.swift`、`ContainerParser.swift`、`ContainerCommands.swift`、`ContainerController.swift`）与 `Cron/`（`CronExpression.swift`、`CrontabDocument.swift`、`CronCommands.swift`、`CronParser.swift`、`CronController.swift`）。
-- 新增测试 `ContainerTests.swift`、`CronTests.swift`。
-- 未做（明确留到下一批）：Docker/Podman 与定时任务的 macOS / iOS 界面接线；防火墙（WP5）；软件包管理（WP6）；容器创建 / 进入容器终端 / 实时 `logs -f` 与 `stats` 流。
+- 复审 P2-2：`CronCommands.readCrontab` 单次往返同时输出内容与 `cksum:<n>`（`CronParser.parseCrontabRead` → `.content(text, checksum:)` / `.none(checksum:)`）；`CronCommands.write` 的比对改为此前读到的同一个校验和。
+- 复审 P2-3：`ContainerParser.engineError(in:)` + `ContainerController.query`（错误 → `nil` 并记 `lastError`；`[]` 仅表示引擎回答了但没有容器）；`logs` 不改写容器自身输出。
+- 新增 `Foundation/TamioModule/Sources/TamioModule/Firewall/`（`FirewallModels.swift`、`FirewallParser.swift` 含 `FirewallGuard`、`FirewallCommands.swift`、`FirewallController.swift`）与 `Packages/`（`PackageModels.swift`、`PackageParser.swift`、`PackageCommands.swift`、`PackageController.swift`）。
+- 新增测试 `FirewallTests.swift`、`PackageTests.swift`；`CronTests`、`ContainerTests` 补相应用例。
+- 未做（明确留到下一批 UI 批次）：防火墙 / 软件包 / Docker / 定时任务 / Services / 进程详情的双端界面与入口、双端 5 语种 `Localizable.xcstrings`；软件包搜索命令解析。
 
 ## 本轮交付摘要
 
