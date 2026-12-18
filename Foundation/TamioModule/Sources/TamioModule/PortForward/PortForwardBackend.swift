@@ -42,6 +42,18 @@ public final class PortForwardBackend: ObservableObject {
             reportProblem?(String(localized: "Invalid Info"))
             return
         }
+        // 端口冲突检测: a duplicate rule for this server and port, a local
+        // port another running forward holds, or a local port this device
+        // has already taken.
+        let running = Set(container.map(\.info.id))
+        if let conflict = PortForwardValidator.conflict(
+            for: portFwd,
+            among: TamioStore.shared.portForwardGroup.forwards,
+            running: running
+        ) {
+            reportProblem?(conflict.message)
+            return
+        }
         let context = PortForwardContext(
             info: portFwd,
             machine: machine
