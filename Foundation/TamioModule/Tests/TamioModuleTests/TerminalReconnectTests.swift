@@ -32,7 +32,7 @@
         private var sshd: Process?
         private var machine: RDMachine!
         private var identity: RDIdentity!
-        private var savedDelay: TimeInterval = 10
+        private var savedPolicy: ReconnectPolicy = .terminal
 
         override func setUpWithError() throws {
             for tool in ["/usr/sbin/sshd", "/usr/bin/ssh-keygen"] {
@@ -67,12 +67,13 @@
             machine.associatedIdentity = identity.id.uuidString
             TamioStore.shared.identityGroup.insert(identity)
             TamioStore.shared.machineGroup.insert(machine)
-            savedDelay = TerminalContext.reconnectDelay
-            TerminalContext.reconnectDelay = 1
+            savedPolicy = TerminalContext.reconnectPolicy
+            // Fast and without jitter so the expected text is exact.
+            TerminalContext.reconnectPolicy = ReconnectPolicy(maxAttempts: 3, initialDelay: 1, multiplier: 2, maxDelay: 4, jitterFraction: 0)
         }
 
         override func tearDown() {
-            TerminalContext.reconnectDelay = savedDelay
+            TerminalContext.reconnectPolicy = savedPolicy
             stopSSHD()
             if let machine { TamioStore.shared.machineGroup.delete(machine.id) }
             if let identity { TamioStore.shared.identityGroup.delete(identity.id) }

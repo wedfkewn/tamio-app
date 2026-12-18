@@ -54,11 +54,10 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     @Published public var navigationSubtitle: String = ""
 
-    /// How many times a dropped connection is tried again, 10 s apart,
-    /// before the terminal is left closed with Reconnect.
-    public static let reconnectAttempts = 3
-    /// A variable so a test need not wait ten seconds an attempt.
-    public nonisolated(unsafe) static var reconnectDelay: TimeInterval = 10
+    /// How a dropped connection is tried again: 3 attempts, 10 s doubling
+    /// to 2 minutes with ±20 % jitter. A variable so a test need not wait
+    /// ten seconds an attempt.
+    public nonisolated(unsafe) static var reconnectPolicy: ReconnectPolicy = .terminal
     private var reconnectAttempt = 0
     /// Set once the user has closed the session: a drop after that is not
     /// reconnected.
@@ -455,19 +454,21 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     /// A server's terminal that lost its connection, or could not connect,
-    /// tries again by itself, `reconnectAttempts` times `reconnectDelay`
-    /// apart. Not after the user closed it, a shell the user exited, or a
-    /// sign-in the server refused: trying those again would not help.
+    /// tries again by itself under `reconnectPolicy` (exponential backoff
+    /// with jitter). Not after the user closed it, a shell the user exited,
+    /// or a sign-in the server refused: trying those again would not help.
     private func reconnectIfNeeded(after ending: Ending) {
         guard remoteType == .machine, !closedByUser, ending == .dropped || ending == .connectFailed else { return }
-        guard reconnectAttempt < Self.reconnectAttempts else {
-            putInformation(String(localized: "[i] Could not reconnect after \(Self.reconnectAttempts) attempts. Reconnect tries again."))
+        let policy = Self.reconnectPolicy
+        guard reconnectAttempt < policy.maxAttempts else {
+            putInformation(String(localized: "[i] Could not reconnect after \(policy.maxAttempts) attempts. Reconnect tries again."))
             return
         }
         reconnectAttempt += 1
         let attempt = reconnectAttempt
-        putInformation(String(localized: "[i] Connection lost. Reconnecting in \(Int(Self.reconnectDelay)) s (attempt \(attempt) of \(Self.reconnectAttempts))…"))
-        onMainThread(delay: Self.reconnectDelay) { [weak self] in
+        let delay = policy.delay(forAttempt: attempt)
+        putInformation(String(localized: "[i] Connection lost. Reconnecting in \(Int(delay.rounded())) s (attempt \(attempt) of \(policy.maxAttempts))…"))
+        onMainThread(delay: delay) { [weak self] in
             // Still closed, and not by the user meanwhile; a Reconnect the
             // user clicked in between has it connected already.
             guard let self, closed, !closedByUser else { return }

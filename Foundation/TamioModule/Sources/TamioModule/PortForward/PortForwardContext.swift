@@ -43,7 +43,12 @@ public class PortForwardContext: ObservableObject, Identifiable {
     public var terminationHandler: ((PortForwardContext) -> Void)?
 
     /// Backoff before reconnecting after a round ends on its own.
-    public var reconnectDelay: TimeInterval = 3
+    public var reconnectPolicy: ReconnectPolicy = .portForward
+    /// A round that stayed up at least this long resets the backoff, so a
+    /// forward that ran for hours is retried quickly after a drop.
+    public var stableRoundInterval: TimeInterval = 30
+    /// Lifecycle thread only.
+    private var reconnectAttempt = 0
 
     // The lifecycle thread reads closed each round while terminate writes
     // it from the UI thread; the lock keeps that pair safe.
@@ -102,10 +107,16 @@ public class PortForwardContext: ObservableObject, Identifiable {
             onMainThread { handler?(self) }
         }
         while !closed {
+            let roundStarted = Date()
             runRound()
             guard !closed else { break }
+            if Date().timeIntervalSince(roundStarted) >= stableRoundInterval {
+                reconnectAttempt = 0
+            }
+            reconnectAttempt += 1
+            let delay = reconnectPolicy.delay(forAttempt: reconnectAttempt)
             // Back off before reconnecting; terminate() signals the wait out.
-            _ = reconnectSignal.wait(timeout: .now() + reconnectDelay)
+            _ = reconnectSignal.wait(timeout: .now() + delay)
         }
     }
 
