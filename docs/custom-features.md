@@ -33,3 +33,12 @@
 | 命令输入行追踪 `TerminalInputLineTracker`、Shell 单引号转义 `ShellQuote` | `Foundation/TamioModule/Sources/TamioModule/Terminal/`、`Utils/ShellQuote.swift` |
 | macOS 编译任务（非 tag push / PR） | `.github/workflows/ios.yml`（`build-macos` job） |
 | 上游同步检测工作流 | `.github/workflows/upstream-sync-check.yml`、`docs/upstream-sync.md` |
+| 命令历史仅内存 + 密码提示不记录 `SecretPromptGate` | `Foundation/TamioModule/Sources/TamioModule/Terminal/` |
+
+## 第二阶段：服务器可视化运维
+
+| 功能 | 位置 |
+|---|---|
+| 进程列表解析（含 startTag 防误杀）、进程树、运行时间、信号与 nice 命令 | `Foundation/TamioModule/Sources/TamioModule/Processes/` |
+| Systemd 服务与 journalctl 模块（`SystemdUnit` / `JournalEntry` / 解析 / 命令 / 控制器） | `Foundation/TamioModule/Sources/TamioModule/Systemd/` |
+| macOS 进程页：共享解析、Uptime 列、信号二次确认 | `Application/Tamio/Interface/Monitor/MacProcessesAndContainers.swift` |

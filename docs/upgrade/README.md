@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 开发与发布主线 | `https://github.com/wedfkewn/tamio-app`（`origin`），`main` @ `0c805ec`（v0.10.2） |
+| 开发与发布主线 | `https://github.com/wedfkewn/tamio-app`（`origin`），`main` @ `5b6b7f9`（阶段一已合入；v0.10.2 之后） |
 | 上游仓库 | `https://github.com/zxfccmm4/tamio`（remote `upstream`） |
 | 参考仓库 | `https://github.com/lollipopkit/ServerBox`（**AGPL**，只做只读功能对照，不复制源代码、不引入 Flutter） |
 | 技术栈约束 | Swift 6 / SwiftUI / Ghostty 终端；Swift Concurrency（actor / `@MainActor` / 结构化取消） |
@@ -17,6 +17,7 @@
 
 - [`feature-matrix.md`](feature-matrix.md)：三仓库只读审计后的四分类功能对照表（已完整实现 / 已实现需完善 / 尚未实现 / 受系统限制）。
 - [`phase-1-plan.md`](phase-1-plan.md)：第一阶段（SSH 核心能力增强）实施计划与逐项交付记录。
+- [`phase-2-plan.md`](phase-2-plan.md)：第二阶段（服务器可视化运维）实施计划与逐项交付记录。
 - [`../upstream-sync.md`](../upstream-sync.md)：上游同步机制（变更检测工作流、测试分支、冲突报告）。
 - [`../custom-features.md`](../custom-features.md)：自定义功能清单（合并上游时逐项核对，防止功能丢失）。
 
