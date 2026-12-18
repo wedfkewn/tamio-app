@@ -7,7 +7,9 @@
 //  from a background queue / task, like SnippetExecSession.
 //
 //  tmux is never required: availability() tells whether the server has it
-//  and the caller simply hides the browser when it does not.
+//  and the caller simply hides the browser when it does not. When the shell
+//  is not connected and signed in, or the answer says nothing, it is nil
+//  (unknown) rather than "Not installed".
 //
 
 import Foundation
@@ -37,8 +39,11 @@ public final class TmuxController {
 
     // MARK: - Detection
 
-    public func availability() -> TmuxAvailability {
-        TmuxParser.parseAvailability(run(TmuxCommands.detect, timeout: 10))
+    /// nil when the shell is not connected and signed in, or the output does
+    /// not answer: unknown, not "Not installed".
+    public func availability() -> TmuxAvailability? {
+        guard shell.isConnected, shell.isAuthenticated else { return nil }
+        return TmuxParser.parseAvailability(run(TmuxCommands.detect, timeout: 10))
     }
 
     public func hasSession(_ name: String) -> Bool {

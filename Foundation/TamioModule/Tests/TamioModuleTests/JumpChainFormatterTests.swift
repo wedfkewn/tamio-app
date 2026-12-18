@@ -20,8 +20,10 @@ final class JumpChainFormatterTests: XCTestCase {
     func testPathListsEveryHopThenTheTarget() {
         hop2.jumpHostIDs = [hop1.id]
         leaf.jumpHostIDs = [hop2.id]
-        XCTAssertEqual(JumpChainFormatter.path(for: leaf, lookup: lookup), "This Mac → jump-1 → jump-2 → target")
+        // The chain starts from this device's name, not a fixed label.
+        XCTAssertEqual(JumpChainFormatter.path(for: leaf, lookup: lookup), "\(JumpChainFormatter.localDeviceName) → jump-1 → jump-2 → target")
         XCTAssertEqual(JumpChainFormatter.path(for: leaf, lookup: lookup, localName: "local"), "local → jump-1 → jump-2 → target")
+        XCTAssertFalse(JumpChainFormatter.localDeviceName.isEmpty)
         XCTAssertTrue(JumpChainFormatter.hasJumpHosts(leaf))
     }
 

@@ -2,7 +2,7 @@
 //  JumpChainFormatter.swift
 //  TamioModule
 //
-//  The jump-host chain as a person reads it: "This Mac → bastion → jump-2 →
+//  The jump-host chain as a person reads it: "My-Mac → bastion → jump-2 →
 //  target". The chain itself is resolved by RDMachine.resolvedJumpChain
 //  (cycle detection, missing hops, 8-hop cap); this only shapes the result.
 //
@@ -22,6 +22,13 @@ public struct JumpChainHop: Equatable, Sendable, Identifiable {
 }
 
 public enum JumpChainFormatter {
+    /// Where a chain starts: this device's own name (`AgentActivityLog.deviceName`),
+    /// or "This Mac" when it cannot be read.
+    public static var localDeviceName: String {
+        let name = AgentActivityLog.deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? String(localized: "This Mac") : name
+    }
+
     /// Jump hosts in connection order, then the target itself. `nil` when
     /// the chain cannot be resolved (cycle, missing host, too many hops).
     public static func hops(
@@ -36,12 +43,13 @@ public enum JumpChainFormatter {
         return result
     }
 
-    /// "This Mac → jump-1 → jump-2 → target"; the target's name alone when
-    /// there is no jump host; nil when the chain is broken.
+    /// "My-Mac → jump-1 → jump-2 → target" (`localName` defaults to this
+    /// device's name); the target's name alone when there is no jump host;
+    /// nil when the chain is broken.
     public static func path(
         for machine: RDMachine,
         lookup: (RDMachine.ID) -> RDMachine?,
-        localName: String = String(localized: "This Mac")
+        localName: String = JumpChainFormatter.localDeviceName
     ) -> String? {
         guard let hops = hops(for: machine, lookup: lookup) else { return nil }
         guard hops.count > 1 else { return machine.name }

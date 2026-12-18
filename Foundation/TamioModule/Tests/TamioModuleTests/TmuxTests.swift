@@ -7,6 +7,7 @@
 //
 
 import XCTest
+import NSRemoteShell
 @testable import TamioModule
 
 final class TmuxTests: XCTestCase {
@@ -14,10 +15,23 @@ final class TmuxTests: XCTestCase {
         XCTAssertEqual(TmuxParser.parseAvailability("tmux 3.4\n"), TmuxAvailability(isInstalled: true, version: "3.4"))
         XCTAssertEqual(TmuxParser.parseAvailability("tmux 3.3a"), TmuxAvailability(isInstalled: true, version: "3.3a"))
         XCTAssertEqual(TmuxParser.parseAvailability("tmux-missing\n"), .missing)
-        XCTAssertEqual(TmuxParser.parseAvailability(""), .missing)
+        XCTAssertNil(TmuxParser.parseAvailability(""), "no answer is unknown, not Not installed")
+        XCTAssertNil(TmuxParser.parseAvailability("  \n"))
+        XCTAssertNil(TmuxParser.parseAvailability("Welcome to Ubuntu 24.04 LTS"), "unrecognised output is unknown")
         XCTAssertEqual(TmuxParser.parseAvailability("bash: tmux: command not found\n"), .missing)
         XCTAssertEqual(TmuxAvailability.missing.displayName, "Not installed")
         XCTAssertEqual(TmuxAvailability(isInstalled: true, version: "3.4").displayName, "tmux 3.4")
+    }
+
+    func testAnUnconnectedShellHasUnknownAvailability() {
+        let shell = NSRemoteShell()
+        let controller = TmuxController(shell: shell)
+        XCTAssertFalse(shell.isConnected)
+        XCTAssertNil(controller.availability())
+        // Nothing is run on a shell that is not there, and nothing is inferred.
+        XCTAssertEqual(controller.run("echo hi"), "")
+        XCTAssertFalse(controller.hasSession("work"))
+        XCTAssertTrue(controller.sessions().isEmpty)
     }
 
     func testSessionsAreParsedAndNoiseIsSkipped() {

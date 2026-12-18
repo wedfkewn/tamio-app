@@ -13,12 +13,16 @@ public enum TmuxParser {
     static let separator: Character = "\t"
 
     /// Reads `tmux -V` output (or the `tmux-missing` sentinel the detect
-    /// command prints when tmux is not on the host).
-    public static func parseAvailability(_ output: String) -> TmuxAvailability {
+    /// command prints when tmux is not on the host). `nil` means the output
+    /// does not answer the question — an empty answer from a shell that is
+    /// not connected, or something unrecognised — and must be shown as
+    /// unknown, never as "Not installed".
+    public static func parseAvailability(_ output: String) -> TmuxAvailability? {
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !trimmed.contains("tmux-missing") else { return .missing }
+        guard !trimmed.isEmpty else { return nil }
+        if trimmed.contains("tmux-missing") { return .missing }
         let lower = trimmed.lowercased()
-        guard !lower.contains("command not found"), !lower.contains("no such file") else { return .missing }
+        if lower.contains("command not found") || lower.contains("no such file") { return .missing }
         if lower.hasPrefix("tmux ") {
             let version = trimmed.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
             return TmuxAvailability(isInstalled: true, version: version.isEmpty ? nil : version)
@@ -29,7 +33,7 @@ public enum TmuxParser {
         if let last = tokens.last, last.first?.isNumber == true {
             return TmuxAvailability(isInstalled: true, version: String(last))
         }
-        return .missing
+        return nil
     }
 
     public static func parseSessions(_ output: String) -> [TmuxSession] {
