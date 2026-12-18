@@ -13,6 +13,12 @@ the user. To release, rename that heading to the version and date
 
 ## [Unreleased]
 
+### Added
+- **SSH connections recover by themselves and say what went wrong.** A dropped terminal or port forward retries with exponential backoff and jitter (the terminal up to three times from 10 s, the forward from 3 s, both reset once a connection has held), macOS reconnects sessions dropped after a network switch, the macOS server inspector shows how long the last sign-in took, and connection failures are sorted into plain-language categories with a hint for what to check. Port forwards check for a local or remote port conflict before they start.
+- **Tmux sessions can be listed, created, renamed, closed and reattached** over an ordinary SSH connection, without installing anything, and without requiring tmux to be present (a server without it is reported as not installed; an unanswered check is left unknown rather than guessed).
+- **Pinned snippets, parameter templates and a client-side command history.** Snippets can be pinned to the top of the list on both apps and can carry `{{name}}` / `{{name:default}}` placeholders filled in when they run; the terminal keeps its own list of the commands typed on each server, searchable and starrable. The history lives in memory only and skips password-style prompts, so typed secrets are never recorded.
+- **Jump-host chains read as a path** ("My-Mac → bastion → jump-2 → target") and report cycles or missing hops.
+
 ## [0.10.2] - 2026-12-18
 
 ### Changed

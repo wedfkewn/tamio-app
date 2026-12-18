@@ -29,7 +29,7 @@
 | 工作包 | 实现 | 文件 | 测试 | 状态 |
 |---|---|---|---|---|
 | WP2.1 解析与命令 | `TmuxPane` / `TmuxWindow` / `TmuxSession` 模型；`tmux list-sessions/-windows/-panes -F …` 输出解析（字段数严格匹配，含 tab 的字段整行拒绝而不是错拼）；命令构造（参数一律单引号转义，`=name` 精确匹配）；`has-session` 探测 | `Tmux/TmuxModels.swift`、`Tmux/TmuxParser.swift`、`Tmux/TmuxCommands.swift`、`Utils/ShellQuote.swift` | `TmuxTests` | ✅ |
-| WP2.2 控制器 | `TmuxController`：检测是否安装 tmux（不强制安装）、列出 / 新建 / 重命名 / 关闭会话、窗口与窗格、`attach` / `switch-client` 命令生成、持久化会话模式（`new-session -A -s`）、断线后 `attach -t` 恢复 | `Tmux/TmuxController.swift` | `TmuxTests` | ✅（仅模块层） |
+| WP2.2 控制器 | `TmuxController`：检测是否安装 tmux（不强制安装；`availability()` 返回 `TmuxAvailability?`，未连接 / 未认证或输出无法识别时为 nil「未知」，不冒充「未安装」）、列出 / 新建 / 重命名 / 关闭会话、窗口与窗格、`attach` / `switch-client` 命令生成、持久化会话模式（`new-session -A -s`）、断线后 `attach -t` 恢复 | `Tmux/TmuxController.swift` | `TmuxTests` | ✅（仅模块层） |
 | WP2.3 界面与接线 | SwiftUI 会话浏览器（会话 / 窗口 / 窗格列表）、普通 SSH 与持久化会话两种连接模式的入口 | — | — | ❌（未接到 `MonitorSession` / 终端界面；目前只能由代码调用控制器） |
 
 ## 3. 终端增强
@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | WP3.1 片段参数模板 | `SnippetTemplate`：解析 `{{name}}` / `{{name:default}}` 占位符，渲染时按 POSIX shell 规则转义；`RDSnippet.parameters` / `rendered(with:)` | `Snippet/SnippetTemplate.swift`、`Snippet/RDSnippet.swift` | `SnippetTemplateTests` | 🟡（模型与渲染完成；填表交互界面未做） |
 | WP3.2 片段收藏（置顶） | `RDSnippet.isPinned`（向后兼容解码，缺省 false），macOS `SnippetsView` 与 iOS `SnippetView` 置顶排序 + 右键 置顶/取消置顶 | `Snippet/RDSnippet.swift`、`Application/Tamio/.../SnippetsView.swift`、`TamioMobile/.../SnippetView.swift` | `SnippetTemplateTests`、`GroupPersistenceTests`（更新） | ✅ |
-| WP3.3 命令历史 | `CommandHistoryStore`：每台服务器上限 200 条、去重、检索、收藏项永不裁剪、JSON 持久化；`TerminalInputLineTracker` 从终端输入重建命令行（处理 Return / Backspace / Ctrl-C / Ctrl-U / Ctrl-W / CSI 方向键）；`TerminalContext.insertBuffer` 对 `.machine` 会话喂给它 | `Terminal/CommandHistoryStore.swift`、`Terminal/TerminalInputLineTracker.swift`、`Terminal/TerminalContext.swift` | `CommandHistoryTests` | 🟡（采集与存储完成；历史检索面板界面未做） |
+| WP3.3 命令历史 | `CommandHistoryStore`：每台服务器上限 200 条、去重、检索、收藏项永不裁剪；`shared` **仅内存**（`file: nil`，不写盘），传文件 URL 才持久化（后续由历史面板提供受控开关）；`SecretPromptGate` 在输出以密码 / 口令类提示结尾时丢弃输入（sudo 密码、密钥口令不会被记成命令）；`TerminalInputLineTracker` 从终端输入重建命令行（处理 Return / Backspace / Ctrl-C / Ctrl-U / Ctrl-W / CSI 方向键）；`TerminalContext.insertBuffer` 对 `.machine` 会话喂给它 | `Terminal/CommandHistoryStore.swift`、`Terminal/SecretPromptGate.swift`、`Terminal/TerminalInputLineTracker.swift`、`Terminal/TerminalContext.swift` | `CommandHistoryTests` | 🟡（采集与存储完成；历史检索面板界面未做） |
 | WP3.4 分屏终端 | 评估结论：Ghostty 的 splits 快捷键在 `ConfigKeybindingEditor` 中被隐藏；完整分屏需改渲染层（`TamioTerminal` 表面管理），本阶段只做评估 | — | — | ❌（评估结论见下） |
 | WP3.5 外接键盘 | iOS `UIKeyCommand` 快捷键发现 HUD 与硬件键盘组合 | — | — | ❌ |
 
@@ -54,7 +54,7 @@
 |---|---|---|---|---|
 | WP4.1 端口冲突检测 | `PortForwardValidator`：本地端口绑定探测（POSIX bind 探测）+ 同机同端口规则冲突 + 运行中隧道的本地端口冲突；`PortForwardBackend.createSession` 启动前校验并回报冲突原因 | `PortForward/PortForwardValidator.swift`、`PortForward/PortForwardBackend.swift` | `PortForwardValidatorTests` | ✅ |
 | WP4.2 流量统计 | 字节计数与实时速率 | — | — | ❌（未实现：端口转发的数据通路在 Objective-C 的 `External/NSRemoteShell`（`NSLocalForward.m` / `NSDynamicForward.m`）里，需要在包一层计数器再暴露给 Swift；本机无 macOS 工具链无法验证 ObjC 改动，留待有编译环境时做） |
-| WP4.3 跳板链路 | `RDMachine.resolvedJumpChain` 已有：补 `JumpChainFormatter` 生成 `本机 → 跳板1 → 跳板2 → 目标` 展示文案，并检查环路 / 自引用 | `Machine/JumpChainFormatter.swift` | `JumpChainFormatterTests` | 🟡（格式化与环路检查完成；链路拓扑可视化界面未做） |
+| WP4.3 跳板链路 | `RDMachine.resolvedJumpChain` 已有：补 `JumpChainFormatter` 生成 `本机名 → 跳板1 → 跳板2 → 目标` 展示文案（起点是本机设备名，取不到时才退回本地化的「This Mac」，不再是写死的字符串），并检查环路 / 自引用 | `Machine/JumpChainFormatter.swift` | `JumpChainFormatterTests` | 🟡（格式化与环路检查完成；链路拓扑可视化界面未做） |
 
 ## 未交付清单（后续阶段第一件事）
 
@@ -68,3 +68,11 @@
 
 - 本地为 Linux 容器（无 Xcode / 模拟器），所有编译与测试由 GitHub Actions 执行：`swift-tests`（`swift test` 全部包）、`build-simulator`（iOS 模拟器构建）、`build-macos`（本阶段新增，非 tag 的 push / PR 均编译 macOS Debug）。
 - 无真机 SSH 主机：单测使用 mock 与纯函数（解析器、策略、格式化器、分类器、存储）。
+
+## 复审修复（阶段一合入 main 前）
+
+| 项 | 修复 | 测试 |
+|---|---|---|
+| P1-1 命令历史写入磁盘 | `CommandHistoryStore.shared` 改为 `file: nil` 仅内存（`persistsToDisk` 可查），持久化需显式传文件 URL；新增 `SecretPromptGate` 识别密码 / 口令类提示（含多语言与 ANSI 颜色），提示期间输入的字符不进入行追踪器 | `CommandHistoryTests`、`SecretPromptGateTests` |
+| P1-2 本地化 | 新增的 `String(localized:)` 文案补入双端 `Localizable.xcstrings` 的 5 个语种（en / zh-Hans / zh-Hant / ja / ko）：新键 27 条，另 2 条重连提示键原本已在词典中；插值键按 `%lld` 记 | — |
+| P1-3 tmux 未知状态 | `TmuxParser.parseAvailability` / `TmuxController.availability()` 返回可选值：未连接、未认证、空回答或无法识别的输出为 nil（未知），只有明确的 `tmux-missing` / command not found 才是「未安装」 | `TmuxTests` |
