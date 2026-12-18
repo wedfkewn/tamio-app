@@ -63,7 +63,7 @@
 | Local / Remote / Dynamic(SOCKS5) | ✅ | `RDPortForward.ForwardOrientation` + `PortForwardContext` |
 | 配置持久化 | ✅ | `TamioStore.portForwardGroup` |
 | 启动 / 停止 / 重连 | ✅ | `PortForwardBackend` + `PortForwardContext`；本阶段退避策略升级 |
-| 流量统计 | ✅→ 本阶段补齐 | 原无字节计数；本阶段 `PortForwardTraffic` |
+| 流量统计 | ❌ 尚未实现 | 原无字节计数；计划中的 `PortForwardTraffic` 本阶段未做（数据通路在 ObjC 的 NSRemoteShell 里，无 macOS 工具链无法验证改动） |
 | 端口冲突检测 | ✅→ 本阶段补齐 | 原无；本阶段 `PortForwardValidator` |
 | 运行状态展示 | ✅ | `PortForwardPresentation` 状态点 + 文案 |
 | 跳板机链路可视化 | 🟡→ 本阶段补齐 | 多跳 `jumpHostIDs` / `resolvedJumpChain` 已有；本阶段 `JumpChainFormatter`（链路文案、环路检查），界面接入后续 |

@@ -29,5 +29,7 @@
 | Tmux 管理模块 `TmuxModels` / `TmuxParser` / `TmuxCommands` / `TmuxController` | `Foundation/TamioModule/Sources/TamioModule/Tmux/` |
 | 片段参数模板 `SnippetTemplate`、置顶收藏 `RDSnippet.isPinned` | `Foundation/TamioModule/Sources/TamioModule/Snippet/` |
 | 命令历史 `CommandHistoryStore` | `Foundation/TamioModule/Sources/TamioModule/Terminal/CommandHistoryStore.swift` |
-| 隧道端口冲突检测 / 流量统计 / 跳板链路 | `Foundation/TamioModule/Sources/TamioModule/PortForward/`、`Machine/JumpChainFormatter.swift` |
+| 隧道端口冲突检测 / 跳板链路文案 | `Foundation/TamioModule/Sources/TamioModule/PortForward/PortForwardValidator.swift`、`Machine/JumpChainFormatter.swift` |
+| 命令输入行追踪 `TerminalInputLineTracker`、Shell 单引号转义 `ShellQuote` | `Foundation/TamioModule/Sources/TamioModule/Terminal/`、`Utils/ShellQuote.swift` |
+| macOS 编译任务（非 tag push / PR） | `.github/workflows/ios.yml`（`build-macos` job） |
 | 上游同步检测工作流 | `.github/workflows/upstream-sync-check.yml`、`docs/upstream-sync.md` |
