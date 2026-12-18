@@ -93,8 +93,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+  # Paused on the owner's instruction: macOS is not compiled on every push
+  # ("先不编译 mac，等后续我有要求了再编译"). The job stays here and runs
+  # when the workflow is dispatched by hand (Actions -> Run workflow);
+  # the tag-driven build-macos-release below is untouched.
   build-macos:
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/'))
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
