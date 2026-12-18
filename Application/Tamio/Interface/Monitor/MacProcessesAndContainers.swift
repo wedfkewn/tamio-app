@@ -23,6 +23,11 @@ struct MacProcessesTab: View {
         let cpu: Double
         let mem: Double
         let command: String
+        /// The process's start time as `ps` printed it; the kill command
+        /// checks it again so a reused PID is never signalled.
+        let startTag: String
+        /// Seconds since the process started.
+        let elapsed: Int
     }
 
     enum SortKey: String, CaseIterable {
@@ -75,6 +80,7 @@ struct MacProcessesTab: View {
                     Text("User").frame(width: 84, alignment: .leading)
                     Text("CPU").frame(width: 58, alignment: .trailing)
                     Text("Mem").frame(width: 58, alignment: .trailing)
+                    Text("Uptime").frame(width: 64, alignment: .trailing)
                     Text("Command").frame(maxWidth: .infinity, alignment: .leading)
                     Text("").frame(width: 72)
                 }
@@ -95,7 +101,7 @@ struct MacProcessesTab: View {
                     LazyVStack(spacing: 0) {
                         ForEach(displayed.prefix(80)) { row in
                             MacProcessRowView(row: row) { force in
-                                Task { await signal(pid: row.id, force: force) }
+                                confirmSignal(row, force: force)
                             }
                             Divider().opacity(0.35)
                         }
@@ -128,25 +134,54 @@ struct MacProcessesTab: View {
         guard !loading, session.phase == .connected else { return }
         loading = true
         defer { loading = false }
-        let cmd = "ps -eo pid,user,%cpu,%mem,comm --no-headers 2>/dev/null || ps -axo pid,user,%cpu,%mem,comm | tail -n +2"
-        guard let output = await session.run(cmd, timeout: 10) else { return }
-        var parsed: [ProcessRow] = []
-        for line in output.split(separator: "\n") {
-            let parts = line.split(maxSplits: 4, omittingEmptySubsequences: true, whereSeparator: \.isWhitespace)
-            guard parts.count >= 5,
-                  let pid = Int(parts[0]),
-                  let cpu = Double(parts[2]),
-                  let mem = Double(parts[3])
-            else { continue }
-            parsed.append(ProcessRow(id: pid, user: String(parts[1]), cpu: cpu, mem: mem, command: String(parts[4])))
+        guard let output = await session.run(ProcessListParser.listCommand, timeout: 10) else { return }
+        rows = ProcessListParser.parse(output).map { process in
+            ProcessRow(
+                id: process.pid,
+                user: process.user,
+                cpu: process.cpuPercent,
+                mem: process.memoryPercent,
+                command: process.command,
+                startTag: process.startTag,
+                elapsed: process.elapsedSeconds
+            )
         }
-        rows = parsed
     }
 
-    private func signal(pid: Int, force: Bool) async {
-        let flag = force ? "-9" : "-15"
-        _ = await session.run("kill \(flag) \(pid)", timeout: 10)
-        let msg = force ? String(localized: "Sent SIGKILL to PID \(pid)") : String(localized: "Sent SIGTERM to PID \(pid)")
+    /// Ending a process is never done on a stray click: both signals ask
+    /// first, whatever the general "ask before closing" preference says.
+    private func confirmSignal(_ row: ProcessRow, force: Bool) {
+        let signalName = force ? "KILL" : "TERM"
+        Dialogs.requiresConfirmation(
+            message: String(localized: "Send SIG\(signalName) to \(row.id)?"),
+            informative: row.command,
+            confirmTitle: force ? String(localized: "Kill -9") : String(localized: "Kill"),
+            destructive: true,
+            always: true
+        ) { confirmed in
+            guard confirmed else { return }
+            // The alert answers on the main thread, which is where the view lives.
+            MainActor.assumeIsolated {
+                Task { await self.signal(row, force: force) }
+            }
+        }
+    }
+
+    private func signal(_ row: ProcessRow, force: Bool) async {
+        let sig: ProcessSignal = force ? .kill : .term
+        guard let command = ProcessCommands.kill(pid: row.id, signal: sig, expectingStart: row.startTag) else { return }
+        let output = await session.run(command, timeout: 10) ?? ""
+        let msg: String
+        switch ProcessCommands.parseKillOutcome(output) {
+        case .killed:
+            msg = force ? String(localized: "Sent SIGKILL to PID \(row.id)") : String(localized: "Sent SIGTERM to PID \(row.id)")
+        case .gone:
+            msg = String(localized: "PID \(row.id) is no longer running")
+        case .changed:
+            msg = String(localized: "PID \(row.id) now belongs to another process; nothing was sent")
+        case let .failed(reason):
+            msg = reason.isEmpty ? String(localized: "Could not signal PID \(row.id)") : reason
+        }
         withAnimation(.snappy) { actionToast = msg }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.8))
@@ -195,6 +230,10 @@ private struct MacProcessRowView: View {
             }
             .frame(width: 58, alignment: .trailing)
 
+            Text(ProcessFormat.uptime(row.elapsed))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.rxInkSecondary)
+                .frame(width: 64, alignment: .trailing)
             Text(row.command)
                 .font(.caption.monospaced())
                 .lineLimit(1)
