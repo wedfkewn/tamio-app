@@ -16,6 +16,7 @@
 		0AC95813C4E43F073B5BEDAC /* TamioSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9584CB384EE3A519BFF9CFD /* TamioSessionAttributes.swift */; };
 		0B4115671162FADD55944DF1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 398915597856C6A1AAB60A1E /* Localizable.xcstrings */; };
 		0B9CB44989100B557CFDF751 /* TamioSessionAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9584CB384EE3A519BFF9CFD /* TamioSessionAttributes.swift */; };
+		0FFC7C07DC8AABE6E8AC4848 /* NetworkToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71C1301F94C01619802868E6 /* NetworkToolsView.swift */; };
 		106E708FE7849CEBD71CFDBE /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3ECD267FE035490B7295B47E /* PrivacyInfo.xcprivacy */; };
 		1E8EE0A8F4DC6EBCD0BD4374 /* AIProviderIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B203397BE2C3534F271516D2 /* AIProviderIconView.swift */; };
 		1EB33FAF0DDFDD7297F5F5B6 /* MobileTerminalLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52791215A5F671E1C506E88 /* MobileTerminalLifecycle.swift */; };
@@ -56,6 +57,7 @@
 		7846B52A805FF7AF463609F7 /* MachineStatus in Frameworks */ = {isa = PBXBuildFile; productRef = A12EF76A7107F9DCCAF0F04C /* MachineStatus */; };
 		79B8175EADEA28E17E474681 /* TamioAssistantUI in Frameworks */ = {isa = PBXBuildFile; productRef = D7A0FF7CBA60A7E58EF27AE7 /* TamioAssistantUI */; };
 		7C292DDC378AE4045DB76E6F /* AppLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA6621401C7CF9830819274 /* AppLockManager.swift */; };
+		81439E56FE2869154381F279 /* TailscaleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDA5BBD576532A4876D96DAD /* TailscaleView.swift */; };
 		817AAE19A086D92CA586AF7E /* MonitorExtendedSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28AAA480508F1F65322ADCC4 /* MonitorExtendedSections.swift */; };
 		81B9A3DAA9F80C5DE1A53C2B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1303CB2609E0DDEAA3532A47 /* Localizable.xcstrings */; };
 		828442C7558370D7114C5B2C /* TamioModule in Frameworks */ = {isa = PBXBuildFile; productRef = 7A536B2A48BE6C8ABA95009F /* TamioModule */; };
@@ -178,6 +180,7 @@
 		6900EE8F068C88DEB708F1F9 /* MobileUpdateCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileUpdateCenter.swift; sourceTree = "<group>"; };
 		6AF598C2E281C9697868C5C6 /* TamioMobile.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TamioMobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6EF4241321F7FA054A06E996 /* UIViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UIViewController.swift; sourceTree = "<group>"; };
+		71C1301F94C01619802868E6 /* NetworkToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkToolsView.swift; sourceTree = "<group>"; };
 		7349BE7DEA492FCB587BE49E /* TamioModule */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TamioModule; path = ../../Foundation/TamioModule; sourceTree = SOURCE_ROOT; };
 		74CC753C58839D6AB0F22D3B /* RemoteFileEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFileEditorView.swift; sourceTree = "<group>"; };
 		751C43259E0CCA342D3EFAB4 /* KeyboardBarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardBarStore.swift; sourceTree = "<group>"; };
@@ -212,6 +215,7 @@
 		B98B1401E52674F538FBBD43 /* PresentError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentError.swift; sourceTree = "<group>"; };
 		BAE461F27A19746A1692E6F4 /* ServerChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerChartsView.swift; sourceTree = "<group>"; };
 		BBB5128FFF04D41BA4127D90 /* TamioMobile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TamioMobile.entitlements; sourceTree = "<group>"; };
+		BDA5BBD576532A4876D96DAD /* TailscaleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TailscaleView.swift; sourceTree = "<group>"; };
 		C00036F09BA97EE1B0B11AEE /* BackupTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupTransferView.swift; sourceTree = "<group>"; };
 		C33BBA3AA7B81EEB3459864B /* PortForwardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortForwardView.swift; sourceTree = "<group>"; };
 		CB915C69D519104AEEE2B309 /* RemoteFilePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFilePreviewView.swift; sourceTree = "<group>"; };
@@ -365,11 +369,13 @@
 				39560BFE8FA24EB427F22F0D /* CronView.swift */,
 				E6009A8FB0887390A5709753 /* FirewallView.swift */,
 				A4685B15CA681C789C7E3A78 /* JournalView.swift */,
+				71C1301F94C01619802868E6 /* NetworkToolsView.swift */,
 				2B238CAC1303B93DAB103932 /* OpsSupport.swift */,
 				948816E5E92F91DB006105A1 /* PackagesView.swift */,
 				4212A23435F7804CD2A6637B /* ProcessesView.swift */,
 				A8ADEB5CCFE206DB59E8EAA4 /* ServerToolsView.swift */,
 				60632DD399F7D82FB30281F1 /* ServicesView.swift */,
+				BDA5BBD576532A4876D96DAD /* TailscaleView.swift */,
 			);
 			path = ServerTools;
 			sourceTree = "<group>";
@@ -791,6 +797,7 @@
 				1F3497489D6BA2B5E544CF97 /* MonitorAlertsView.swift in Sources */,
 				817AAE19A086D92CA586AF7E /* MonitorExtendedSections.swift in Sources */,
 				08BB76C8D795EBF5D6F339C9 /* MonitorView.swift in Sources */,
+				0FFC7C07DC8AABE6E8AC4848 /* NetworkToolsView.swift in Sources */,
 				A46BEA5D8321EAB7A26AACF8 /* OpsSupport.swift in Sources */,
 				8C1E7068A9561A86A2315121 /* PackagesView.swift in Sources */,
 				B7ED363D470AA0C5022B133A /* PickIdentityView.swift in Sources */,
@@ -812,6 +819,7 @@
 				F3C38571FFF212D29904E756 /* SnippetExecuteView.swift in Sources */,
 				2F6327B957E22B5124DA9A17 /* SnippetView.swift in Sources */,
 				5894577045DBDA04D7F4CA1A /* SyncedSettings.swift in Sources */,
+				81439E56FE2869154381F279 /* TailscaleView.swift in Sources */,
 				9836DA3307C55AD485DA5483 /* TamioBackupManager.swift in Sources */,
 				9C13B1F34763638CE8E7047D /* TamioMobileApp.swift in Sources */,
 				0B9CB44989100B557CFDF751 /* TamioSessionAttributes.swift in Sources */,

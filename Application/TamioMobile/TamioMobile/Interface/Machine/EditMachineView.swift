@@ -47,6 +47,7 @@ struct MobileServerDraft: Equatable {
     var renewalCurrency: RDMachine.RenewalCurrency = .usd
     var renewalPrice = ""
     var renewalRemindDays = 7
+    var endpoints: [MachineEndpoint] = []
 }
 
 struct EditMachineView: View {
@@ -93,7 +94,8 @@ struct EditMachineView: View {
     }
 
     private var portIsValid: Bool { UInt16(draft.port).map { $0 > 0 } ?? false }
-    private var canSave: Bool { !trimmedAddress.isEmpty && portIsValid }
+    private var endpointsValid: Bool { draft.endpoints.allSatisfy(\.isValid) }
+    private var canSave: Bool { !trimmedAddress.isEmpty && portIsValid && endpointsValid }
     private var isDirty: Bool { draft != loaded }
 
     private static func makeKeyTitle(_ identity: RDIdentity) -> String {
@@ -215,6 +217,8 @@ struct EditMachineView: View {
                         .foregroundStyle(.red)
                 }
             }
+
+            otherAddressesSection
 
             // MARK: Credentials
 
@@ -582,6 +586,63 @@ struct EditMachineView: View {
         .onAppear { loadIfNeeded() }
     }
 
+    // MARK: Other Addresses (public / LAN / Tailscale)
+
+    @ViewBuilder private var otherAddressesSection: some View {
+        Section {
+            ForEach($draft.endpoints) { $endpoint in
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker("Kind", selection: $endpoint.kind) {
+                        Text("Public").tag(MachineEndpointKind.publicNetwork)
+                        Text("LAN").tag(MachineEndpointKind.lan)
+                        Text("Tailscale").tag(MachineEndpointKind.tailscale)
+                    }
+                    .pickerStyle(.segmented)
+                    TextField("Host name or IP", text: $endpoint.host)
+                        .font(.callout.monospaced())
+                        .disableAutocorrection(true)
+                        .textInputAutocapitalization(.never)
+                        .keyboardType(.URL)
+                    HStack {
+                        Text("Port")
+                            .foregroundStyle(.secondary)
+                        TextField("same as main", text: portBinding(for: $endpoint))
+                            .font(.callout.monospaced())
+                            .keyboardType(.numberPad)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+            .onDelete { offsets in
+                draft.endpoints.remove(atOffsets: offsets)
+            }
+            Button {
+                draft.endpoints.append(MachineEndpoint(kind: .tailscale, host: ""))
+            } label: {
+                Label("Add Address", systemImage: "plus.circle")
+            }
+        } header: {
+            Text("Other Addresses")
+        } footer: {
+            if !endpointsValid {
+                Text("Every address needs a valid host name or IP address and a port between 1 and 65535.")
+                    .foregroundStyle(.red)
+            } else {
+                Text("Public, LAN and Tailscale addresses for this server. Auto-select probes them all and dials the fastest; a Tailscale address is 100.64.0.0/10 or a *.ts.net name.")
+            }
+        }
+    }
+
+    private func portBinding(for endpoint: Binding<MachineEndpoint>) -> Binding<String> {
+        Binding(
+            get: { endpoint.wrappedValue.port.map(String.init) ?? "" },
+            set: { text in
+                let trimmed = text.trimmingCharacters(in: .whitespaces)
+                endpoint.wrappedValue.port = trimmed.isEmpty ? nil : Int(trimmed)
+            }
+        )
+    }
+
     private func fieldLabel(_ title: LocalizedStringKey, icon: String, tint: Color) -> some View {
         HStack(spacing: 10) {
             AppleFeatureBadge(systemImage: icon, tint: tint, size: 28)
@@ -663,6 +724,7 @@ struct EditMachineView: View {
         draft.renewalCurrency = read.renewalCurrency
         draft.renewalPrice = read.renewalPrice
         draft.renewalRemindDays = read.renewalRemindDays
+        draft.endpoints = read.alternateEndpoints
         banner = read.lastBanner
         showsAdvanced = read.startupSnippet != nil
             || !read.startsInHomeFolder
@@ -766,6 +828,7 @@ struct EditMachineView: View {
         target.renewalCurrency = draft.renewalCurrency
         target.renewalPrice = draft.renewalPrice
         target.renewalRemindDays = draft.renewalRemindDays
+        target.alternateEndpoints = draft.endpoints
 
         let previousPrivate = existingPrivateIdentity
         let identity = credentialsToUse()
@@ -797,6 +860,7 @@ struct EditMachineView: View {
             store.identityGroup = identities
         }
         store.machineGroup.insert(payload.machine)
+        AddressSelectionStore.shared.clear(for: payload.machine.id)
         if !payload.machine.isLocalOrPrivateAddress, payload.machine.detectedRegionCode == nil || payload.machine.geoLocation == nil {
             let savedID = payload.machine.id
             Task {

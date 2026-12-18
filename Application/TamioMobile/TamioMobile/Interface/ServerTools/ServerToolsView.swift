@@ -59,6 +59,22 @@ struct ServerToolsView: View {
                     } footer: {
                         Text("Every tool talks to the server over SSH and shows what the server really answered.")
                     }
+                    Section {
+                        NavigationLink {
+                            NetworkToolsView(machineID: machineID)
+                        } label: {
+                            toolRow("Network Tools", systemImage: "network", detail: "DNS, port test, latency, SSH diagnosis, ping and traceroute")
+                        }
+                        NavigationLink {
+                            TailscaleView()
+                        } label: {
+                            toolRow("Tailscale", systemImage: "point.3.connected.trianglepath.dotted", detail: "Import tailnet devices as SSH servers")
+                        }
+                    } header: {
+                        Text("Network")
+                    } footer: {
+                        Text("Network tools work on this device; ping, traceroute and remote interfaces run over the monitor session's SSH connection.")
+                    }
                 }
                 .listStyle(.insetGrouped)
                 .navigationTitle(store.machineRedacted == .all ? String(localized: "Server") : machine.name)

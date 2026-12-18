@@ -29,6 +29,8 @@ class TerminalManager: ObservableObject {
     }
 
     private var observers: [NSObjectProtocol] = []
+    /// Servers whose addresses are being probed before their terminal opens.
+    private var autoSelecting: Set<RDMachine.ID> = []
 
     private init() {
         TerminalInterface.uiHandler = IOSTerminalUIHandler()
@@ -69,9 +71,30 @@ class TerminalManager: ObservableObject {
             UIBridge.presentError(with: String(localized: "Unknown Bad Data"))
             return
         }
+        // A server with several addresses (public / LAN / Tailscale) first
+        // probes them all and dials the fastest that answers.
+        if machine.endpointCandidates().count > 1, AddressSelectionStore.shared.selection(for: machineId) == nil {
+            guard !autoSelecting.contains(machineId) else { return }
+            autoSelecting.insert(machineId)
+            Task { [weak self] in
+                let selection = await Task.detached(priority: .userInitiated) {
+                    AddressAutoSelector.select(machine: machine, timeout: 1.0)
+                }.value
+                if let selection {
+                    AddressSelectionStore.shared.record(selection, for: machineId)
+                }
+                self?.autoSelecting.remove(machineId)
+                self?.startTerminal(for: machine)
+            }
+            return
+        }
+        startTerminal(for: machine)
+    }
+
+    private func startTerminal(for machine: RDMachine) {
         let object = TerminalContext(machine: machine)
         SSHFlightCoordinator.shared.launch(for: machine, contextID: object.id)
-        TamioStore.shared.storeRecentIfNeeded(from: machineId)
+        TamioStore.shared.storeRecentIfNeeded(from: machine.id)
         terminals.append(object)
         activeTerminalID = object.id
     }

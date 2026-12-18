@@ -242,6 +242,9 @@ struct ServerMenuItems: View {
             Button { ServerActions.openTools(machine) } label: {
                 Label("Server Tools", systemImage: "wrench.and.screwdriver")
             }
+            Button { ServerActions.openNetworkTools(machine) } label: {
+                Label("Network Tools", systemImage: "network")
+            }
         }
         Button { TerminalManager.shared.begin(for: machine, force: true) } label: {
             Label("New Terminal", systemImage: "plus.rectangle")
@@ -303,6 +306,18 @@ enum ServerActions {
         TamioUtil.presentModalSheet { dismissModal in
             NavigationStack {
                 ServerToolsView(machineID: machine, onClose: dismissModal)
+            }
+            .environmentObject(TamioStore.shared)
+            .environment(\.serverActions, .ios)
+        }
+    }
+
+    /// Network toolbox for a server: addresses, DNS, port test, latency,
+    /// connection diagnosis, remote interfaces and ping / traceroute.
+    static func openNetworkTools(_ machine: RDMachine.ID) {
+        TamioUtil.presentModalSheet { dismissModal in
+            NavigationStack {
+                NetworkToolsView(machineID: machine, onClose: dismissModal)
             }
             .environmentObject(TamioStore.shared)
             .environment(\.serverActions, .ios)
