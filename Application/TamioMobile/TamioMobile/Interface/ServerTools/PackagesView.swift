@@ -141,18 +141,28 @@ private final class PackagesModel: ObservableObject {
         busy = true
         defer { busy = false }
         terminalCommand = nil
+        let opsToken = OpsLiveActivityCenter.shared.begin(title: String(localized: "Package operation"), detail: command, step: 0, steps: 0)
+        var opsOK = true
+        defer {
+            OpsLiveActivityCenter.shared.finish(token: opsToken,
+                                                detail: String(localized: "Package operation finished"),
+                                                phase: opsOK ? .completed : .failed)
+        }
         let output = await opsWithShell(session) { shell -> String in work(shell) ?? "" }
         guard let output else {
+            opsOK = false
             notice = OpsNotice(text: String(localized: "The server did not answer."), isError: true)
             return
         }
         let text = output.trimmingCharacters(in: .whitespacesAndNewlines)
         if PackageParser.needsTerminal(output) {
+            opsOK = false
             terminalCommand = command
             notice = OpsNotice(text: String(localized: "The tool stopped to ask a question. Run the command in a terminal to answer it.") + "\n" + text, isError: true)
             return
         }
         let failed = text.lowercased().contains("e: ") && text.lowercased().contains("unable")
+        if failed { opsOK = false }
         if text.isEmpty {
             notice = OpsNotice(text: String(localized: "The server did not answer."), isError: true)
         } else {

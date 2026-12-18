@@ -51,6 +51,8 @@ private final class FirewallModel: ObservableObject {
     @Published private(set) var armed: ArmedChange?
 
     private var countdown: Task<Void, Never>?
+    /// Handle of the ops Live Activity for this rollback window.
+    private var opsToken: UUID?
 
     var kind: FirewallKind? {
         if case let .ready(kind) = state { return kind }
@@ -190,6 +192,7 @@ private final class FirewallModel: ObservableObject {
         countdown?.cancel()
         let total = 60
         armed = ArmedChange(token: token, what: what, secondsTotal: total, secondsLeft: total)
+        opsToken = OpsLiveActivityCenter.shared.begin(title: String(localized: "Firewall change"), detail: what, step: 0, steps: total)
         countdown = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -199,9 +202,12 @@ private final class FirewallModel: ObservableObject {
                     self.armed = nil
                     self.notice = OpsNotice(text: String(localized: "The 60 seconds passed without a confirmation: the change was rolled back automatically."), isError: false)
                     self.armedExpired = token
+                    OpsLiveActivityCenter.shared.finish(token: self.opsToken, detail: String(localized: "Rolled back automatically"), phase: .completed)
+                    self.opsToken = nil
                     return
                 }
                 self.armed = ArmedChange(token: token, what: what, secondsTotal: total, secondsLeft: left)
+                OpsLiveActivityCenter.shared.update(token: self.opsToken, detail: String(format: String(localized: "Rollback in %llds"), Int64(left)), step: total - left, steps: total)
             }
         }
     }
@@ -215,6 +221,8 @@ private final class FirewallModel: ObservableObject {
         let token = armed.token
         countdown?.cancel()
         self.armed = nil
+        OpsLiveActivityCenter.shared.finish(token: opsToken, detail: String(localized: "Change kept"), phase: .completed)
+        opsToken = nil
         let reply = await opsWithShell(session) { shell -> OpsReply in
             OpsReply(output: FirewallController(shell: shell).confirm(token: token))
         }

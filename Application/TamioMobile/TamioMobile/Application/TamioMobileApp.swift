@@ -5,12 +5,14 @@
 //  Created by Lakr Aream on 2022/3/2.
 //
 
+import CoreSpotlight
 import MachineStatusView
 import SPIndicator
 import SwiftUI
 import TamioAssistant
 import TamioDesign
 import TamioModule
+import TamioNative
 import TamioTerminal
 
 @main
@@ -62,6 +64,10 @@ struct TamioMobileApp: App {
             LiveStatusCenter.shared.start()
             NetworkPathWatcher.shared.start()
             MobileUpdateCenter.shared.start()
+            WidgetSnapshotPublisher.shared.start()
+            TransferLiveActivityCenter.shared.start()
+            HostSpotlightIndexer.shared.start()
+            NativeNotificationCenter.shared.start()
         }
 
         #if DEBUG
@@ -129,6 +135,9 @@ struct TamioMobileApp: App {
             .onOpenURL { url in
                 handleIncomingURL(url)
             }
+            .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                handleSpotlightActivity(activity)
+            }
             .onAppear {
                 AppearancePreference.applyStored()
                 showingAgreement = !store.licenseAgreed
@@ -183,6 +192,7 @@ struct TamioMobileApp: App {
                     LiveStatusCenter.shared.setApplicationActive(false)
                     LiveStatusCenter.shared.setPaused(true)
                     MonitorCenter.shared.setPaused(true)
+                    WidgetSnapshotPublisher.shared.publish()
                 @unknown default:
                     break
                 }
@@ -210,7 +220,31 @@ struct TamioMobileApp: App {
         showingWhatsNew = true
     }
 
+    private func handleSpotlightActivity(_ activity: NSUserActivity) {
+        guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+              let id = SpotlightHostRecord.hostID(fromUniqueIdentifier: identifier)
+        else { return }
+        ServerActions.openDetail(id)
+    }
+
     private func handleIncomingURL(_ url: URL) {
+        // Widgets, Spotlight and App Intents use the shared TamioDeepLink
+        // routes; server detail and files are handled here, the session and
+        // assistant routes below keep their existing behaviour.
+        if let link = TamioDeepLink(url: url) {
+            switch link {
+            case let .serverDetail(id):
+                guard store.machineGroup[id].isNotPlaceholder() else { return }
+                ServerActions.openDetail(id)
+                return
+            case let .serverFiles(id, path):
+                guard store.machineGroup[id].isNotPlaceholder() else { return }
+                ServerActions.openFiles(id, initialPath: path)
+                return
+            default:
+                break
+            }
+        }
         if url.scheme == "tamio", url.host == "assistant" {
             if let rawID = url.pathComponents.dropFirst().first,
                let uuid = UUID(uuidString: rawID)

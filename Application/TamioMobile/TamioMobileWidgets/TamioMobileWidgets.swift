@@ -14,6 +14,10 @@ import WidgetKit
 struct TamioMobileWidgets: WidgetBundle {
     var body: some Widget {
         TamioSessionLiveActivity()
+        TamioServerStatusWidget()
+        TamioTransferLiveActivity()
+        TamioBatchLiveActivity()
+        TamioOpsLiveActivity()
     }
 }
 

@@ -134,8 +134,10 @@ targets:
       configs:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: sb.moe.tamio.debug.widgets
+          CODE_SIGN_ENTITLEMENTS: TamioMobileWidgets/TamioMobileWidgets.entitlements
         Release:
           PRODUCT_BUNDLE_IDENTIFIER: sb.moe.tamio.widgets
+          CODE_SIGN_ENTITLEMENTS: TamioMobileWidgets/TamioMobileWidgets.entitlements
     dependencies:
       - package: TamioNative
 schemes:

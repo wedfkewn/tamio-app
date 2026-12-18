@@ -48,6 +48,9 @@ public class FileTransferContext: ObservableObject, Identifiable, Equatable {
     }
 
     public var firstConnect: Bool = true
+    /// Set by a deep link or App Intent: the mobile browser opens this
+    /// folder once when its view appears.
+    public var initialRemotePath: String?
     private let workQueue: DispatchQueue
     private var sessionSudoPassword: String?
     public var destroyedSession: Bool = false {

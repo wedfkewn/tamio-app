@@ -20,7 +20,7 @@ public class FileTransferManager: ObservableObject {
 
     @Published public var transfers: [FileTransferContext] = []
 
-    public func begin(for machineId: RDMachine.ID, force: Bool = false) {
+    public func begin(for machineId: RDMachine.ID, force: Bool = false, initialPath: String? = nil) {
         debugPrint("\(self) \(#function) \(machineId)")
         if !force {
             for transfer in transfers where transfer.machine.id == machineId {
@@ -30,7 +30,7 @@ public class FileTransferManager: ObservableObject {
                     guard confirmed else {
                         return
                     }
-                    self.begin(for: machineId, force: true)
+                    self.begin(for: machineId, force: true, initialPath: initialPath)
                 }
                 return
             }
@@ -51,6 +51,7 @@ public class FileTransferManager: ObservableObject {
         // defer FileTransferContext's own SSH connection until inline editing needs it
         // so opening Files does not hold a redundant idle SFTP session.
         let object = FileTransferContext(machine: machine, identity: get, autoConnect: false)
+        object.initialRemotePath = initialPath
         transfers.append(object)
     }
 

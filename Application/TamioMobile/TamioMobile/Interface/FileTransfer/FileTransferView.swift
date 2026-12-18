@@ -236,6 +236,10 @@ struct FileTransferView: View {
         .onAppear {
             wireQueueCompletion()
             followTerminalDirectory()
+            if let path = context.initialRemotePath {
+                context.initialRemotePath = nil
+                remotePane.browser.open(path)
+            }
         }
         .onChange(of: directories.latest[context.machine.id]) { _, _ in
             followTerminalDirectory()

@@ -48,6 +48,11 @@ class SnippetExecuteContext: ObservableObject {
         interfaceAllocated = true
         running = machineGroup
         updateProgress()
+        let title = snippet.name
+        let total = machineGroup.count
+        Task { @MainActor in
+            BatchLiveActivityCenter.shared.begin(title: title, total: total)
+        }
         for idx in 0 ..< machineGroup.count {
             let machine = machineGroup[idx]
             let shell = shellGroup[idx]
@@ -112,6 +117,17 @@ class SnippetExecuteContext: ObservableObject {
             }
             if let shellIndex = machineGroup.firstIndex(where: { $0.id == mid }) {
                 shellGroup[shellIndex] = .init()
+            }
+            let done = completed.count
+            let total = machineGroup.count
+            let failed = hasError ? 1 : 0
+            let detail = completed.last?.name ?? ""
+            Task { @MainActor in
+                if done >= total {
+                    BatchLiveActivityCenter.shared.finish(completed: done, total: total, failed: failed, detail: detail)
+                } else {
+                    BatchLiveActivityCenter.shared.update(completed: done, total: total, failed: failed, detail: detail)
+                }
             }
         }
     }

@@ -19,7 +19,7 @@ public enum NativeActivityPhase: String, Codable, Hashable, Sendable {
     public var isFinished: Bool { self == .completed || self == .failed }
 }
 
-public struct TransferActivityProgress: Codable, Equatable, Sendable {
+public struct TransferActivityProgress: Codable, Equatable, Hashable, Sendable {
     public var hostName: String
     public var title: String
     public var currentFile: String
@@ -64,7 +64,7 @@ public struct TransferActivityProgress: Codable, Equatable, Sendable {
     public var percent: Int { Int((fraction * 100).rounded()) }
 }
 
-public struct BatchActivityProgress: Codable, Equatable, Sendable {
+public struct BatchActivityProgress: Codable, Equatable, Hashable, Sendable {
     public var title: String
     public var detail: String
     public var completed: Int
@@ -96,7 +96,7 @@ public struct BatchActivityProgress: Codable, Equatable, Sendable {
     public var remaining: Int { max(0, total - completed) }
 }
 
-public struct OpsActivityProgress: Codable, Equatable, Sendable {
+public struct OpsActivityProgress: Codable, Equatable, Hashable, Sendable {
     public var title: String
     public var detail: String
     public var step: Int

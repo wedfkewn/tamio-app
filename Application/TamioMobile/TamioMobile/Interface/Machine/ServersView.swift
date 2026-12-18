@@ -312,6 +312,28 @@ enum ServerActions {
         }
     }
 
+    /// Widget / Spotlight / deep link: show the server's detail page.
+    static func openDetail(_ machine: RDMachine.ID) {
+        guard TamioStore.shared.machineGroup[machine].isNotPlaceholder() else { return }
+        TamioUtil.presentModalSheet { dismissModal in
+            NavigationStack {
+                ServerDetailView(machineID: machine)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button("Close", action: dismissModal)
+                        }
+                    }
+            }
+            .environmentObject(TamioStore.shared)
+            .environment(\.serverActions, .ios)
+        }
+    }
+
+    /// App Intent "Open Remote Directory": the SFTP browser at a folder.
+    static func openFiles(_ machine: RDMachine.ID, initialPath: String? = nil) {
+        FileTransferManager.shared.begin(for: machine, initialPath: initialPath)
+    }
+
     /// Network toolbox for a server: addresses, DNS, port test, latency,
     /// connection diagnosis, remote interfaces and ping / traceroute.
     static func openNetworkTools(_ machine: RDMachine.ID) {

@@ -20,6 +20,9 @@ public final class TransferQueue: ObservableObject {
     /// Called on the main thread when a job ends, with the folder it wrote
     /// to, so the panes showing it reload.
     public var onFinish: ((TransferJob) -> Void)?
+    /// Called on the main thread when any job ends, beside `onFinish`; the
+    /// iOS app uses it to post the "transfer finished" local notification.
+    public var onJobEnded: ((TransferJob) -> Void)?
 
     public static let concurrent = 2
 
@@ -98,6 +101,7 @@ public final class TransferQueue: ObservableObject {
                 await job.run()
                 objectWillChange.send()
                 onFinish?(job)
+                onJobEnded?(job)
                 pump()
             }
         }
