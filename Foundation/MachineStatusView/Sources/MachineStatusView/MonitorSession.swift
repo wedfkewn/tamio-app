@@ -14,8 +14,14 @@ import os
 import TamioModule
 
 /// Samples collected by the app while a monitor is open (one per refresh).
-public struct MonitorHistory: Equatable {
-    public static let capacity = 60
+/// The newest `capacity` points live in memory and are persisted to disk by
+/// `MonitorHistoryStore`, so a restart keeps the trend.
+public struct MonitorHistory: Equatable, Codable, Sendable {
+    /// Points kept in memory and on disk (240 ≈ 12 min at the default 3 s
+    /// foreground cadence, and much longer when only the slow cadence runs).
+    public static let capacity = 240
+    /// Records older than this are dropped when a history is loaded.
+    public static let retention: TimeInterval = 7 * 24 * 60 * 60
 
     public private(set) var timestamps: [Date] = []
     public private(set) var cpu: [Double] = []
@@ -27,8 +33,38 @@ public struct MonitorHistory: Equatable {
     public private(set) var transmit: [Double] = []
     public private(set) var physicalReceive: [Double] = []
     public private(set) var physicalTransmit: [Double] = []
+    /// CPU temperature (°C) per sample; nil when the server did not report one.
+    public private(set) var cpuTemperature: [Double?] = []
+    /// Mean CPU frequency (MHz) per sample; nil when unknown.
+    public private(set) var cpuFrequencyMHz: [Double?] = []
+    /// GPU temperature (°C) per sample; nil when unknown.
+    public private(set) var gpuTemperature: [Double?] = []
 
     public init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case timestamps, cpu, memory, swap, disk, processes, receive, transmit, physicalReceive, physicalTransmit
+        case cpuTemperature, cpuFrequencyMHz, gpuTemperature
+    }
+
+    /// Tolerant decoding: a file written before a series existed simply
+    /// starts with an empty series instead of losing the whole history.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        timestamps = try container.decodeIfPresent([Date].self, forKey: .timestamps) ?? []
+        cpu = try container.decodeIfPresent([Double].self, forKey: .cpu) ?? []
+        memory = try container.decodeIfPresent([Double].self, forKey: .memory) ?? []
+        swap = try container.decodeIfPresent([Double].self, forKey: .swap) ?? []
+        disk = try container.decodeIfPresent([Double].self, forKey: .disk) ?? []
+        processes = try container.decodeIfPresent([Double].self, forKey: .processes) ?? []
+        receive = try container.decodeIfPresent([Double].self, forKey: .receive) ?? []
+        transmit = try container.decodeIfPresent([Double].self, forKey: .transmit) ?? []
+        physicalReceive = try container.decodeIfPresent([Double].self, forKey: .physicalReceive) ?? []
+        physicalTransmit = try container.decodeIfPresent([Double].self, forKey: .physicalTransmit) ?? []
+        cpuTemperature = try container.decodeIfPresent([Double?].self, forKey: .cpuTemperature) ?? []
+        cpuFrequencyMHz = try container.decodeIfPresent([Double?].self, forKey: .cpuFrequencyMHz) ?? []
+        gpuTemperature = try container.decodeIfPresent([Double?].self, forKey: .gpuTemperature) ?? []
+    }
 
     mutating func record(_ status: ServerStatus, at date: Date = Date()) {
         timestamps.append(date)
@@ -44,11 +80,57 @@ public struct MonitorHistory: Equatable {
         Self.push(Double(status.totalTransmitPerSecond), to: &transmit)
         Self.push(Double(status.physicalReceivePerSecond), to: &physicalReceive)
         Self.push(Double(status.physicalTransmitPerSecond), to: &physicalTransmit)
+        Self.pushOptional(status.extended?.cpuTemperatureCelsius, to: &cpuTemperature)
+        Self.pushOptional(status.extended?.cpuFrequencyMHz, to: &cpuFrequencyMHz)
+        let gpu = status.extended?.gpuTemperatureCelsius ?? status.graphics?.units.compactMap(\.temperature).max().map { Double($0) }
+        Self.pushOptional(gpu, to: &gpuTemperature)
     }
 
     private static func push(_ value: Double, to list: inout [Double]) {
         list.append(value.isFinite ? value : 0)
         if list.count > capacity { list.removeFirst(list.count - capacity) }
+    }
+
+    private static func pushOptional(_ value: Double?, to list: inout [Double?]) {
+        list.append(value?.isFinite == true ? value : nil)
+        if list.count > capacity { list.removeFirst(list.count - capacity) }
+    }
+
+    /// Drops records older than `cutoff`, keeps at most `capacity` newest
+    /// points, and makes every series the same length as `timestamps`.
+    mutating func prune(olderThan cutoff: Date, capacity: Int = MonitorHistory.capacity) {
+        normalize()
+        var drop = 0
+        while drop < timestamps.count, timestamps[drop] < cutoff { drop += 1 }
+        if timestamps.count - drop > capacity { drop = timestamps.count - capacity }
+        if drop > 0 { removeFirst(drop) }
+    }
+
+    /// Truncates every series to the shortest one (a file could have been
+    /// written by an older build whose series were shorter).
+    mutating func normalize() {
+        let lengths = [timestamps.count, cpu.count, memory.count, swap.count, disk.count, processes.count,
+                       receive.count, transmit.count, physicalReceive.count, physicalTransmit.count,
+                       cpuTemperature.count, cpuFrequencyMHz.count, gpuTemperature.count]
+        guard let keep = lengths.min(), keep < timestamps.count else { return }
+        removeFirst(timestamps.count - keep)
+    }
+
+    private mutating func removeFirst(_ count: Int) {
+        guard count > 0 else { return }
+        timestamps.removeFirst(count)
+        cpu.removeFirst(min(count, cpu.count))
+        memory.removeFirst(min(count, memory.count))
+        swap.removeFirst(min(count, swap.count))
+        disk.removeFirst(min(count, disk.count))
+        processes.removeFirst(min(count, processes.count))
+        receive.removeFirst(min(count, receive.count))
+        transmit.removeFirst(min(count, transmit.count))
+        physicalReceive.removeFirst(min(count, physicalReceive.count))
+        physicalTransmit.removeFirst(min(count, physicalTransmit.count))
+        cpuTemperature.removeFirst(min(count, cpuTemperature.count))
+        cpuFrequencyMHz.removeFirst(min(count, cpuFrequencyMHz.count))
+        gpuTemperature.removeFirst(min(count, gpuTemperature.count))
     }
 }
 
@@ -145,6 +227,9 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     private var delayTask: Task<Void, Never>?
     private let backgroundSlots: BackgroundMonitorSlots?
     private var refreshRequested = false
+    /// When the slow probes last answered, by this Mac's clock.
+    private var lastExtendedAt: Date?
+    private var lastSmartAt: Date?
     private static let signposter = OSSignposter(subsystem: "sb.moe.tamio", category: "BackgroundMonitor")
     @MainActor private var hasWarmShell = false
 
@@ -251,7 +336,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
 
     /// Re-evaluates the current sleep deadline without forcing an immediate
     /// refresh when the app becomes active again or the refresh interval drops.
-    @MainActor func reevaluateRefreshDelay() {
+    @MainActor public func reevaluateRefreshDelay() {
         delayTask?.cancel()
     }
 
@@ -270,6 +355,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         self.recordsConnection = recordsConnection
         self.backgroundSlots = backgroundSlots
         detailHolders = detailed ? 1 : 0
+        history = MonitorHistoryStore.shared.load(for: machine.id)
         workQueue = DispatchQueue(label: "sb.moe.tamio.monitor.\(id.uuidString)")
         updateTask = Task { @MainActor [weak self] in
             await self?.updateLoop()
@@ -375,12 +461,20 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                 hasWarmShell = !background && read
                 failures = 0
                 if phase != .connected { phase = .connected }
-                if opened, !background, recordsConnection { recordConnection(banner: banner) }
+                if opened {
+                    // A new connection re-reads the slow probes instead of
+                    // trusting readings from before the reconnect.
+                    lastExtendedAt = nil
+                    lastSmartAt = nil
+                    if !background, recordsConnection { recordConnection(banner: banner) }
+                }
                 if read {
                     emptyRounds = 0
                     let now = Date()
                     history.record(status, at: now)
                     lastUpdate = now
+                    MonitorHistoryStore.shared.save(history, for: machine.id)
+                    if scope == .full, !background { await refreshSlowInfo(timeout: timeout) }
                 } else {
                     emptyRounds += 1
                     retryDelay = emptyRounds == 1 ? 1 : min(30, 5 * (emptyRounds - 1))
@@ -400,6 +494,32 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
             }
         }
         phase = .closed
+    }
+
+    /// Reads the slow probes (temperatures, frequency, users, hardware, and
+    /// much less often SMART) when their own clocks are due. Only a full
+    /// monitor reading runs them: a background summary that merely keeps a
+    /// server card fresh never wakes a sleeping disk.
+    @MainActor private func refreshSlowInfo(timeout: Double) async {
+        let now = Date()
+        if MonitorCadence.isDue(last: lastExtendedAt, now: now, interval: MonitorCadence.extendedInterval()) {
+            let ok = await onWorker { self.pollExtended(timeout: timeout) }
+            if ok { lastExtendedAt = now }
+        }
+        if MonitorCadence.isDue(last: lastSmartAt, now: now, interval: MonitorCadence.smartInterval()) {
+            let ok = await onWorker { self.pollSmart(timeout: max(timeout, 20)) }
+            if ok { lastSmartAt = now }
+        }
+    }
+
+    private func pollExtended(timeout: Double) -> Bool {
+        guard !isShutDown, let shell, shell.isConnected, shell.isAuthenticated else { return false }
+        return status.requestExtendedInfo(with: shell, timeout: timeout)
+    }
+
+    private func pollSmart(timeout: Double) -> Bool {
+        guard !isShutDown, let shell, shell.isConnected, shell.isAuthenticated else { return false }
+        return status.requestSmartInfo(with: shell, timeout: timeout)
     }
 
     @MainActor private func recordConnection(banner: String?) {
@@ -518,11 +638,11 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     /// firewall, packages) share the monitor's warm connection instead of
     /// opening another one. nil when the shell is not ready or `work`
     /// answered nil; the work itself runs off the main thread.
-    @MainActor public func withShell<T: Sendable>(_ work: @escaping @Sendable (NSRemoteShell) -> T) async -> T? {
+    @MainActor public func withShell<T: Sendable>(_ work: @escaping @Sendable (NSRemoteShell) -> T, wait: TimeInterval = 20) async -> T? {
         guard phase == .connected, !isShutDown, !Task.isCancelled else { return nil }
         holdDetail()
         defer { releaseDetail() }
-        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        let deadline = ContinuousClock.now.advanced(by: .seconds(wait))
         while !isBackground, phase == .connected, !isShutDown, !Task.isCancelled {
             if hasWarmShell {
                 return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in

@@ -47,3 +47,18 @@
 | 防火墙模块（UFW / firewalld / nftables 四态识别、规则解析、端口与 IP 校验、防锁死、快照 + setsid 60 秒自动回滚） | `Foundation/TamioModule/Sources/TamioModule/Firewall/` |
 | 软件包管理模块（apt / pacman / dnf 识别、已装与可更新列表、包名白名单、非交互命令、需交互提示识别） | `Foundation/TamioModule/Sources/TamioModule/Packages/` |
 | `ps` 统一 `LC_ALL=C`、`SystemdController.journal` 未知返回 `nil`（P2-1） | `Processes/ServerProcess.swift`、`Processes/ProcessCommands.swift`、`Systemd/SystemdController.swift` |
+
+
+## 第三阶段：服务器监控增强
+
+| 功能 | 位置 |
+|---|---|
+| 扩展监控解析：thermal_zone / hwmon 温度、cpufreq / cpuinfo 频率、who 在线用户、uname / cpuinfo / DMI 硬件、DRM GPU 温度 | `Foundation/MachineStatus/Sources/MachineStatus/SSI+ExtendedMetrics.swift` |
+| GPU 温度列 `temperature.gpu` | `Foundation/MachineStatus/Sources/MachineStatus/SSI+GraphicsInfo.swift` |
+| 扩展探针脚本 `extendedScript` / `smartScript` 与 `requestExtendedInfo` / `requestSmartInfo` | `Foundation/MachineStatus/Sources/MachineStatus/SSI+ExtendedMetrics.swift` |
+| 快慢分离采样节奏 `MonitorCadence` 与 `MonitorSession.refreshSlowInfo` | `Foundation/MachineStatusView/Sources/MachineStatusView/MonitorCadence.swift`、`MonitorSession.swift` |
+| `MonitorHistory` 240 点 / 7 天 + 本地 JSON 持久化 `MonitorHistoryStore` | `Foundation/MachineStatusView/Sources/MachineStatusView/MonitorHistoryStore.swift` |
+| 阈值告警 `MonitorThresholds` / `MonitorAlertEvaluator` / `MonitorThresholdStore` / `MonitorThresholdCenter` | `Foundation/MachineStatusView/Sources/MachineStatusView/MonitorAlerts.swift` |
+| iOS 监控扩展卡片（温度与频率图表、在线用户、SMART、硬件） | `Application/TamioMobile/TamioMobile/Interface/Monitor/MonitorExtendedSections.swift` |
+| iOS 阈值告警配置、banner 与总览告警卡 | `Application/TamioMobile/TamioMobile/Interface/Monitor/MonitorAlertsView.swift`、`MonitorView.swift`、`MobileHomeOverviewDashboard.swift` |
+| 阶段二审查 P2：`opsWithShell` 单一总超时、nft 空规则集 `.rules([])` | `Application/TamioMobile/.../ServerTools/OpsSupport.swift`、`Foundation/TamioModule/.../Firewall/FirewallController.swift` |

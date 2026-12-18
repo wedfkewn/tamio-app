@@ -15,22 +15,29 @@ import NSRemoteShell
 import SwiftUI
 import TamioModule
 
-/// Runs `work` with the session's authenticated shell, waiting a moment
-/// while the session is still connecting. nil means "no shell": the server
-/// could not be reached, so nothing was asked.
+/// Runs `work` with the session's authenticated shell, waiting while the
+/// session is still connecting. One overall budget (`timeout`, 25 s): the
+/// wait inside `MonitorSession.withShell` is capped by what is left of it,
+/// so a session that never gets a warm shell gives up once instead of
+/// multiplying 20 s waits. nil means "no shell": the server could not be
+/// reached, so nothing was asked.
 @MainActor
 func opsWithShell<T: Sendable>(
     _ session: MonitorSession,
-    attempts: Int = 24,
+    timeout: TimeInterval = 25,
     _ work: @escaping @Sendable (NSRemoteShell) -> T
 ) async -> T? {
-    for attempt in 0 ..< attempts {
+    let deadline = ContinuousClock.now.advanced(by: .seconds(timeout))
+    while true {
         if Task.isCancelled { return nil }
-        if let value = await session.withShell(work) { return value }
+        let remaining = ContinuousClock.now.duration(to: deadline)
+        let secondsLeft = Double(remaining.components.seconds) + Double(remaining.components.attoseconds) / 1e18
+        if secondsLeft <= 0 { return nil }
+        if let value = await session.withShell(work, wait: min(20, max(0.2, secondsLeft))) { return value }
         if case .failed = session.phase { return nil }
-        if attempt < attempts - 1 { try? await Task.sleep(for: .milliseconds(250)) }
+        if ContinuousClock.now >= deadline { return nil }
+        try? await Task.sleep(for: .milliseconds(250))
     }
-    return nil
 }
 
 /// One command on the connection, for the few commands that have no

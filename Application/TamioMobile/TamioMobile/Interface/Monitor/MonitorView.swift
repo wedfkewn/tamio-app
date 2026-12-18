@@ -15,13 +15,24 @@ struct MonitorView: View {
     @ObservedObject var session: MonitorSession
     @EnvironmentObject var store: TamioStore
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var thresholdCenter = MonitorThresholdCenter.shared
+    @State private var showingAlerts = false
+
+    private var alerts: [MonitorAlert] {
+        MonitorAlertEvaluator.evaluate(status: session.status,
+                                       thresholds: thresholdCenter.thresholds(for: session.machine.id))
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 factsCard
+                if !alerts.isEmpty {
+                    MonitorAlertBanner(alerts: alerts)
+                }
                 if session.phase == .connected, session.status.hasData {
                     MonitorDashboard(session: session)
+                    MonitorExtendedSections(session: session)
                 } else {
                     MonitorPlaceholder(session: session)
                 }
@@ -31,8 +42,16 @@ struct MonitorView: View {
         .appleGroupedBackground()
         .navigationTitle(store.machineRedacted == .all ? String(localized: "Monitor") : session.machine.name)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showingAlerts) {
+            NavigationStack { MonitorAlertsView(session: session) }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    showingAlerts = true
+                } label: {
+                    Label("Monitor Alerts", systemImage: "bell.badge")
+                }
                 Button {
                     TerminalManager.shared.begin(for: session.machine.id)
                 } label: {

@@ -68,7 +68,7 @@ public class ServerStatus: ObservableObject, Equatable {
     /// when unavailable so later polls skip spawning this channel altogether.
     static let graphicsScript = """
     command -v nvidia-smi >/dev/null 2>&1 || { echo "\(noNvidiaGPUSentinel)"; exit 0; }; \
-    nvidia-smi --query-gpu=uuid,name,memory.total,memory.used,memory.free,vbios_version,fan.speed,utilization.gpu,utilization.memory,driver_version --format=csv,noheader,nounits 2>/dev/null || echo "\(noNvidiaGPUSentinel)"
+    nvidia-smi --query-gpu=uuid,name,memory.total,memory.used,memory.free,vbios_version,fan.speed,utilization.gpu,utilization.memory,driver_version,temperature.gpu --format=csv,noheader,nounits 2>/dev/null || echo "\(noNvidiaGPUSentinel)"
     """
 
     /// How much a refresh reads.
@@ -179,6 +179,11 @@ public class ServerStatus: ObservableObject, Equatable {
     public var tcp: TCPInfo = .init()
     /// Each interface's first IPv4 address; Linux only.
     public var addresses: [String: String] = [:]
+    /// Slow readings (temperatures, frequency, online users, hardware).
+    /// nil until the extended probe has answered: unknown, not zero.
+    public var extended: ExtendedMetrics?
+    /// Disk SMART health. nil until the slow probe has answered.
+    public var smartHealth: SmartHealth?
 
     /// not all server have gpu, bro
     public var graphics: GraphicsInfo?
@@ -193,6 +198,8 @@ public class ServerStatus: ObservableObject, Equatable {
             lhs.tcp == rhs.tcp &&
             lhs.cpuCount == rhs.cpuCount &&
             lhs.addresses == rhs.addresses &&
+            lhs.extended == rhs.extended &&
+            lhs.smartHealth == rhs.smartHealth &&
             lhs.graphics == rhs.graphics
     }
 

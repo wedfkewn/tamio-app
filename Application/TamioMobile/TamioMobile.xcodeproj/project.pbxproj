@@ -20,6 +20,7 @@
 		1E8EE0A8F4DC6EBCD0BD4374 /* AIProviderIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B203397BE2C3534F271516D2 /* AIProviderIconView.swift */; };
 		1EB33FAF0DDFDD7297F5F5B6 /* MobileTerminalLifecycle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52791215A5F671E1C506E88 /* MobileTerminalLifecycle.swift */; };
 		1EEB7608ADC85ECC88C6E96B /* AssistantKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2B6806E4FC41F392BEEBF2C5 /* AssistantKit */; };
+		1F3497489D6BA2B5E544CF97 /* MonitorAlertsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 773528BE7EC57458F4FE41DF /* MonitorAlertsView.swift */; };
 		20B59378FFA0989450D0EAFD /* AssistantUI in Frameworks */ = {isa = PBXBuildFile; productRef = A58F501E4FBEB17B6A340A8D /* AssistantUI */; };
 		26461F21A6A78EB7B0772FA0 /* MobileHomeGlobeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7273F0D1CF600BE7EF3EB28 /* MobileHomeGlobeView.swift */; };
 		29E125DA41413236A4478919 /* TamioAssistant in Frameworks */ = {isa = PBXBuildFile; productRef = 2CA6F3F86519DC5DB04922A3 /* TamioAssistant */; };
@@ -54,6 +55,7 @@
 		7846B52A805FF7AF463609F7 /* MachineStatus in Frameworks */ = {isa = PBXBuildFile; productRef = A12EF76A7107F9DCCAF0F04C /* MachineStatus */; };
 		79B8175EADEA28E17E474681 /* TamioAssistantUI in Frameworks */ = {isa = PBXBuildFile; productRef = D7A0FF7CBA60A7E58EF27AE7 /* TamioAssistantUI */; };
 		7C292DDC378AE4045DB76E6F /* AppLockManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EA6621401C7CF9830819274 /* AppLockManager.swift */; };
+		817AAE19A086D92CA586AF7E /* MonitorExtendedSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28AAA480508F1F65322ADCC4 /* MonitorExtendedSections.swift */; };
 		81B9A3DAA9F80C5DE1A53C2B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 1303CB2609E0DDEAA3532A47 /* Localizable.xcstrings */; };
 		828442C7558370D7114C5B2C /* TamioModule in Frameworks */ = {isa = PBXBuildFile; productRef = 7A536B2A48BE6C8ABA95009F /* TamioModule */; };
 		842E732BF7B57279E90B1990 /* ServerChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE461F27A19746A1692E6F4 /* ServerChartsView.swift */; };
@@ -145,6 +147,7 @@
 		20FAF14052D52D7E046C5CF0 /* SPIndicator */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SPIndicator; path = ../../Foundation/SPIndicator; sourceTree = SOURCE_ROOT; };
 		22820C7DA41DD51F5BA8EF00 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		2520C07CB5D78A5BDEB9373C /* SessionActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActivityController.swift; sourceTree = "<group>"; };
+		28AAA480508F1F65322ADCC4 /* MonitorExtendedSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorExtendedSections.swift; sourceTree = "<group>"; };
 		2A06FC87D7D06DA8FDCB9E46 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
 		2B238CAC1303B93DAB103932 /* OpsSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpsSupport.swift; sourceTree = "<group>"; };
 		2D21EAA0404DC6B0DA4DC0D0 /* Earth */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Earth; path = ../Tamio/Resources/Earth; sourceTree = SOURCE_ROOT; };
@@ -175,6 +178,7 @@
 		7349BE7DEA492FCB587BE49E /* TamioModule */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TamioModule; path = ../../Foundation/TamioModule; sourceTree = SOURCE_ROOT; };
 		74CC753C58839D6AB0F22D3B /* RemoteFileEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFileEditorView.swift; sourceTree = "<group>"; };
 		751C43259E0CCA342D3EFAB4 /* KeyboardBarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardBarStore.swift; sourceTree = "<group>"; };
+		773528BE7EC57458F4FE41DF /* MonitorAlertsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorAlertsView.swift; sourceTree = "<group>"; };
 		782647FC849AA1972DF57D2B /* EditIdentityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditIdentityView.swift; sourceTree = "<group>"; };
 		796B44E3EFE681F0589A5DCA /* AssistantView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssistantView.swift; sourceTree = "<group>"; };
 		80C98AD7D876A740C35A8039 /* TerminalManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalManager.swift; sourceTree = "<group>"; };
@@ -433,6 +437,8 @@
 		AA5FDDA6D954AADF63291FFC /* Monitor */ = {
 			isa = PBXGroup;
 			children = (
+				773528BE7EC57458F4FE41DF /* MonitorAlertsView.swift */,
+				28AAA480508F1F65322ADCC4 /* MonitorExtendedSections.swift */,
 				19F73F2B60E3EBA5985DCA5E /* MonitorView.swift */,
 			);
 			path = Monitor;
@@ -776,6 +782,8 @@
 				1EB33FAF0DDFDD7297F5F5B6 /* MobileTerminalLifecycle.swift in Sources */,
 				2E37F15041992068A000C31E /* MobileUpdateCenter.swift in Sources */,
 				717F4EC66929C82A190EA15A /* MobileWhatsNewSheet.swift in Sources */,
+				1F3497489D6BA2B5E544CF97 /* MonitorAlertsView.swift in Sources */,
+				817AAE19A086D92CA586AF7E /* MonitorExtendedSections.swift in Sources */,
 				08BB76C8D795EBF5D6F339C9 /* MonitorView.swift in Sources */,
 				A46BEA5D8321EAB7A26AACF8 /* OpsSupport.swift in Sources */,
 				8C1E7068A9561A86A2315121 /* PackagesView.swift in Sources */,

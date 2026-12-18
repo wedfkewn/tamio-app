@@ -207,6 +207,18 @@ final class FirewallTests: XCTestCase {
         XCTAssertEqual(FirewallParser.parseRuleState(.nftables, "nft: command not found"), .unrecognised("nft: command not found"))
     }
 
+    func testEmptyNFTListingIsAnEmptyRuleset() {
+        // A host with no nft tables prints nothing at all for `nft -a list ruleset`.
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .nftables, output: ""), .rules([]))
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .nftables, output: "  \n"), .rules([]))
+        // ufw and firewalld always print a status line: empty there is a failure.
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .ufw, output: ""), .failed("no answer"))
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .firewalld, output: ""), .failed("no answer"))
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .ufw, output: "Status: inactive\n"), .inactive)
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .ufw, output: "ERROR: You need to be root to run this script, please use sudo\n"), .noPermission)
+        XCTAssertEqual(FirewallController.parseRulesRead(kind: .nftables, output: "nft: command not found"), .failed("nft: command not found"))
+    }
+
     // MARK: - SSH port and addresses
 
     func testSSHPortFromSSHConnection() {

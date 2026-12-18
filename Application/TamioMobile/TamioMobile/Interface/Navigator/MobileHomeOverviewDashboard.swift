@@ -101,6 +101,9 @@ struct MobileHomeOverviewDashboard: View {
                     MobileLiveNetworkCard(model: model, isWide: isWide)
                 }
             }
+
+            // Row 3: servers whose latest reading crossed a threshold.
+            MonitorFleetAlertsCard(sessions: sessions)
         }
         .onChange(of: machines, initial: true) { _, _ in
             model.bind(machines: machines, sessions: sessions)

@@ -57,9 +57,18 @@ public final class FirewallController {
     public func rules(_ kind: FirewallKind) -> FirewallRulesRead {
         guard reachable else { return .failed("not connected") }
         let output = run(FirewallCommands.list(kind), timeout: 20)
+        return FirewallController.parseRulesRead(kind: kind, output: output)
+    }
+
+    /// Turns the raw text of a listing into `FirewallRulesRead`.
+    /// `nft -a list ruleset` prints nothing at all on a host with no tables:
+    /// for nftables an empty answer is an empty ruleset, not a failed read.
+    /// ufw and firewalld always print a status line, so an empty answer
+    /// there stays a failure.
+    public static func parseRulesRead(kind: FirewallKind, output: String) -> FirewallRulesRead {
         if FirewallParser.permissionDenied(in: output) { return .noPermission }
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return .failed("no answer") }
+        if trimmed.isEmpty { return kind == .nftables ? .rules([]) : .failed("no answer") }
         switch FirewallParser.parseRuleState(kind, output) {
         case let .rules(rules): return .rules(rules)
         case .inactive: return .inactive

@@ -77,6 +77,9 @@ public extension ServerStatus {
                 let gpuUtil = parseNumericField(fields[7])
                 let memUtil = parseNumericField(fields[8])
                 let driver = normalizeDisplayField(fields[9])
+                // `temperature.gpu` was added to the query later: a 10-field
+                // line (older fixture) simply has no temperature.
+                let temperature: Float? = fields.count > 10 ? parseOptionalNumericField(fields[10]) : nil
                 if driverVersion == "unknown", !driver.isEmpty, driver != "N/A" {
                     driverVersion = driver
                 }
@@ -88,13 +91,24 @@ public extension ServerStatus {
                         memory: .init(total: memTotal, used: memUsed, free: memFree),
                         vbios_version: vbios,
                         fan_speed: fan,
-                        utilization: .init(gpu_util: gpuUtil, memory_util: memUtil)
+                        utilization: .init(gpu_util: gpuUtil, memory_util: memUtil),
+                        temperature: temperature
                     )
                 )
             }
 
             guard !units.isEmpty else { return .transientFailure }
             return .available(GraphicsInfo(version: driverVersion, units: units))
+        }
+
+        /// nil when nvidia-smi reports N/A (no sensor on this card).
+        private static func parseOptionalNumericField(_ raw: String) -> Float? {
+            if raw.isEmpty || raw.hasPrefix("[") || raw.caseInsensitiveCompare("N/A") == .orderedSame {
+                return nil
+            }
+            if let direct = Float(raw) { return direct }
+            let firstToken = raw.prefix { !$0.isWhitespace && $0 != "%" }
+            return Float(firstToken)
         }
 
         private static func parseNumericField(_ raw: String) -> Float {
@@ -137,6 +151,8 @@ public extension ServerStatus {
         public let vbios_version: String
         public let fan_speed: String
         public let utilization: Utilization
+        /// Degrees Celsius from `temperature.gpu`; nil when the card has no sensor.
+        public let temperature: Float?
 
         public struct Memory: Codable, Equatable, Sendable {
             public let total: Float
@@ -171,6 +187,7 @@ public extension ServerStatus {
             case vbios_version
             case fan_speed
             case utilization
+            case temperature
         }
 
         public init(
@@ -179,7 +196,8 @@ public extension ServerStatus {
             memory: Memory = .init(),
             vbios_version: String = "",
             fan_speed: String = "",
-            utilization: Utilization = .init()
+            utilization: Utilization = .init(),
+            temperature: Float? = nil
         ) {
             self.uuid = uuid
             self.name = name
@@ -187,6 +205,7 @@ public extension ServerStatus {
             self.vbios_version = vbios_version
             self.fan_speed = fan_speed
             self.utilization = utilization
+            self.temperature = temperature
         }
 
         public func description() -> String {
