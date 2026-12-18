@@ -239,6 +239,9 @@ struct ServerMenuItems: View {
             Button { actions.openMonitor(machine) } label: {
                 Label("Open Monitor", systemImage: "waveform.path.ecg")
             }
+            Button { ServerActions.openTools(machine) } label: {
+                Label("Server Tools", systemImage: "wrench.and.screwdriver")
+            }
         }
         Button { TerminalManager.shared.begin(for: machine, force: true) } label: {
             Label("New Terminal", systemImage: "plus.rectangle")
@@ -291,6 +294,18 @@ enum ServerActions {
             PresentationQueue.present(next: host)
         } catch {
             UIBridge.presentError(with: String(localized: "Cannot open monitor"))
+        }
+    }
+
+    /// Server tools: services, processes, containers, scheduled jobs,
+    /// firewall and packages, all over the monitor session's warm shell.
+    static func openTools(_ machine: RDMachine.ID) {
+        TamioUtil.presentModalSheet { dismissModal in
+            NavigationStack {
+                ServerToolsView(machineID: machine, onClose: dismissModal)
+            }
+            .environmentObject(TamioStore.shared)
+            .environment(\.serverActions, .ios)
         }
     }
 

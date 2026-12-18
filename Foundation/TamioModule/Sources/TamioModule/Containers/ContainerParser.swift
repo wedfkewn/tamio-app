@@ -29,6 +29,51 @@ public enum ContainerParser {
         return .unknown
     }
 
+    // MARK: - Errors
+
+    /// A CLI error printed instead of a table: daemon unreachable, socket
+    /// permission denied, CLI missing. The caller turns this into "could not
+    /// ask" (nil) instead of an empty list, so "no containers" is never shown
+    /// when the engine simply could not be reached.
+    public static func engineError(in output: String) -> String? {
+        for raw in output.split(whereSeparator: \.isNewline) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+            // A real table row starts with the container ID; its text is data.
+            let first = String(line.prefix(while: { $0 != "\t" && $0 != " " }))
+            if isContainerID(first) { continue }
+            let lower = line.lowercased()
+            if errorMarkers.contains(where: { lower.hasPrefix($0) }) { return line }
+            if anywhereMarkers.contains(where: { lower.contains($0) }) { return line }
+        }
+        return nil
+    }
+
+    /// "bash: docker: command not found" and friends: the phrase is not at
+    /// the start of the line.
+    private static let anywhereMarkers = ["command not found", "permission denied", "operation not permitted"]
+
+    // Note: the podman-docker wrapper prints "Emulate Docker CLI using podman…"
+    // before normal output: that is a neutral notice, not an error.
+    private static let errorMarkers = [
+        "error response from daemon",
+        "cannot connect to the docker daemon",
+        "is the docker daemon running",
+        "permission denied",
+        "got permission denied",
+        "error:",
+        "error: ",
+        "unable to connect",
+        "connection refused",
+        "no such file or directory",
+        "command not found",
+        "docker: ",
+        "podman: ",
+        "must be run as root",
+        "you are not root",
+        "error during connect",
+    ]
+
     // MARK: - Lists
 
     /// `<engine> ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}'`

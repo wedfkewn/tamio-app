@@ -13,18 +13,19 @@
 import Foundation
 
 public enum CronCommands {
-    /// Prints `crontab-content` and the current crontab, `crontab-none` when
-    /// the user has no crontab yet, `crontab-error` with the message for
-    /// anything else (so a failure to read is never shown as "empty").
+    /// One round trip that answers everything a save needs: the current
+    /// crontab (or `crontab-none`, `crontab-error`) together with the
+    /// checksum of exactly the text that was read, so the checksum cannot
+    /// drift from the content (no second `crontab -l` call).
+    ///
+    /// `crontab-content cksum:<n>` + newline + the crontab, `crontab-none
+    /// cksum:<n>` when the user has no crontab yet, `crontab-error` with the
+    /// message for anything else (a failure to read is never "empty").
     public static let readCrontab =
         "out=$(LC_ALL=C crontab -l 2>&1); rc=$?; "
-        + "if [ $rc -eq 0 ]; then printf 'crontab-content\\n%s' \"$out\"; "
-        + "elif printf '%s' \"$out\" | grep -qi 'no crontab'; then echo crontab-none; "
+        + "if [ $rc -eq 0 ]; then sum=$(printf '%s' \"$out\" | cksum | awk '{print $1}'); printf 'crontab-content cksum:%s\\n%s' \"$sum\" \"$out\"; "
+        + "elif printf '%s' \"$out\" | grep -qi 'no crontab'; then sum=$(printf '' | cksum | awk '{print $1}'); printf 'crontab-none cksum:%s\\n' \"$sum\"; "
         + "else printf 'crontab-error\\n%s' \"$out\"; fi"
-
-    /// The checksum the read crontab was taken from (first field of cksum's
-    /// output), or 4294967295 for an empty input.
-    public static let crontabChecksum = "LC_ALL=C crontab -l 2>/dev/null | cksum | awk '{print $1}'"
 
     public static func isValidChecksum(_ value: String) -> Bool {
         !value.isEmpty && value.count <= 20 && value.allSatisfy { $0.isASCII && $0.isNumber }
@@ -39,7 +40,9 @@ public enum CronCommands {
         var steps: [String] = []
         if let checksum, isValidChecksum(checksum) {
             steps.append(
-                "cur=$(LC_ALL=C crontab -l 2>/dev/null | cksum | awk '{print $1}'); "
+                // Hashed the same way readCrontab hashed what it printed: the
+                // command substitution strips the trailing newlines on both sides.
+                "cur=$(LC_ALL=C crontab -l 2>/dev/null); cur=$(printf '%s' \"$cur\" | cksum | awk '{print $1}'); "
                 + "if [ \"$cur\" != '\(checksum)' ]; then echo cron-changed; exit 0; fi"
             )
         }

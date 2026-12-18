@@ -513,6 +513,35 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         return nil
     }
 
+    /// Runs `work` on the session's worker queue with the authenticated
+    /// shell, so the synchronous ops controllers (systemd, containers, cron,
+    /// firewall, packages) share the monitor's warm connection instead of
+    /// opening another one. nil when the shell is not ready or `work`
+    /// answered nil; the work itself runs off the main thread.
+    @MainActor public func withShell<T: Sendable>(_ work: @escaping @Sendable (NSRemoteShell) -> T) async -> T? {
+        guard phase == .connected, !isShutDown, !Task.isCancelled else { return nil }
+        holdDetail()
+        defer { releaseDetail() }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(20))
+        while !isBackground, phase == .connected, !isShutDown, !Task.isCancelled {
+            if hasWarmShell {
+                return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+                    workQueue.async {
+                        guard !self.isShutDown, let shell = self.shell, shell.isConnected, shell.isAuthenticated else {
+                            DispatchQueue.main.async { continuation.resume(returning: nil) }
+                            return
+                        }
+                        let result = work(shell)
+                        DispatchQueue.main.async { continuation.resume(returning: result) }
+                    }
+                }
+            }
+            guard ContinuousClock.now < deadline else { break }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return nil
+    }
+
     @MainActor public func shutdown() {
         let shouldShutdown = shutdownState.withLock { already -> Bool in
             if already { return false }
