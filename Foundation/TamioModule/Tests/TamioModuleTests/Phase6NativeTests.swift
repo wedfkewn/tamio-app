@@ -53,4 +53,10 @@ final class Phase6NativeTests: XCTestCase {
         XCTAssertFalse(center.isRunning(id))
         XCTAssertNil(center.tokens[id])
     }
+
+    func testTargetDescriptionBracketsIPv6() {
+        XCTAssertEqual(SSHConnectionDiagnostics.targetDescription(host: "2001:db8::1", port: 22), "[2001:db8::1]:22")
+        XCTAssertEqual(SSHConnectionDiagnostics.targetDescription(host: "[2001:db8::1]", port: 2222), "[2001:db8::1]:2222")
+        XCTAssertEqual(SSHConnectionDiagnostics.targetDescription(host: " example.com ", port: 22), "example.com:22")
+    }
 }

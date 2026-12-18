@@ -46,10 +46,29 @@ final class WidgetSnapshotPublisher {
     /// to reload the server status widget.
     func publish(force: Bool = false) {
         let snapshot = Self.makeSnapshot()
-        guard force || snapshot != lastSnapshot else { return }
+        if !force, let last = lastSnapshot, Self.sameContent(last, snapshot) { return }
         lastSnapshot = snapshot
         TamioWidgetSnapshotStore.save(snapshot)
         WidgetCenter.shared.reloadTimelines(ofKind: Self.widgetKind)
+    }
+
+    /// Compares what the widget actually shows. `generatedAt` and each
+    /// server's `lastUpdated` change on every sample and must not make an
+    /// otherwise identical snapshot rewrite the shared store every 15 s.
+    static func sameContent(_ lhs: TamioWidgetSnapshot, _ rhs: TamioWidgetSnapshot) -> Bool {
+        guard lhs.version == rhs.version,
+              lhs.recentServerIDs == rhs.recentServerIDs,
+              lhs.servers.count == rhs.servers.count
+        else { return false }
+        return zip(lhs.servers, rhs.servers).allSatisfy { left, right in
+            left.id == right.id
+                && left.name == right.name
+                && left.address == right.address
+                && left.isOnline == right.isOnline
+                && left.cpuPercent == right.cpuPercent
+                && left.memoryPercent == right.memoryPercent
+                && left.diskPercent == right.diskPercent
+        }
     }
 
     /// The redacted snapshot: name, host:port, online state and the three

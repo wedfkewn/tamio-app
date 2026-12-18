@@ -107591,6 +107591,40 @@
           }
         }
       }
+    },
+    "Enter an absolute path that starts with /." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter an absolute path that starts with /."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入以 / 开头的绝对路径。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請輸入以 / 開頭的絕對路徑。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「/」で始まる絶対パスを入力してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/로 시작하는 절대 경로를 입력하세요."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

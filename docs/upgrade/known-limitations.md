@@ -69,7 +69,7 @@
 - **阈值本地通知**：只在 App 运行时轮询（iOS 不允许常驻），App 未运行不会推送；首次会请求通知授权。
 - **Spotlight**：只索引本机上的主机名 / 地址 / 分组；App 重装或清空数据后由 domain 替换。
 - **Handoff 不接入**（见 `phase-6-handoff-eval.md`）。
-- **iPad 多窗口**：已开启 `UIApplicationSupportsMultipleScenes`（生成 manifest 已验证）；SwiftUI `WindowGroup` 多窗口的实际布局 / 状态共享需真机确认。
+- **iPad 多窗口**：已开启 `UIApplicationSupportsMultipleScenes`（生成 manifest 已验证）；SwiftUI `WindowGroup` 多窗口共享全局导航与弹窗状态（`TamioStore` / `ServerActions` / 终端与 SFTP 管理器都是单例），打开详情、Server Tools、SFTP 或确认弹层可能出现在另一个窗口或相互覆盖；分屏 / Stage Manager 下的窗口布局与状态隔离需真机确认。
 - App Intents 中 `GetServerStatusIntent` 只在 `LiveStatusCenter` 已有会话数据时返回数字，否则返回「暂无实时状态」文案。
 - Widget / Live Activity 的 App Group（`group.sb.moe.tamio`）需要正确签名与 provisioning；本地 Linux 编译未做签名验证。
 
@@ -114,5 +114,5 @@
 - [ ] Siri / 快捷指令：Run Favorite Snippet、Get Server Status、Open Remote Directory。
 - [ ] Spotlight 搜服务器名 → 点结果打开详情。
 - [ ] 传输完成 / 阈值告警的本地通知（App 非前台）。
-- [ ] iPad 多窗口（Stage Manager / 分屏）打开两个窗口互不影响。
+- [ ] iPad 多窗口（Stage Manager / 分屏）打开两个窗口：确认全局导航与弹窗共享行为（详情 / Server Tools / SFTP 弹层只出现一次且可关闭），窗口尺寸与旋转正常。
 - [ ] 深链 `tamio://server/<id>/detail`、`.../files?path=/tmp` 正常打开。

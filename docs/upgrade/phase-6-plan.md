@@ -90,3 +90,14 @@
 - 阈值告警轮询只在 App 运行时进行（iOS 不允许常驻轮询）。
 - Spotlight 索引在本机；删除记录依赖 `indexed` 集合（App 重启后的删除由 Spotlight 自身的 domain 替换兜底）。
 - Handoff 不接入；FileProvider 扩展未做（第四阶段评估）。
+
+## 复审 P2 修复（合入 main 前）
+
+| 项 | 修复 | 文件 |
+|---|---|---|
+| 小组件空刷 | `WidgetSnapshotPublisher.sameContent` 比较 widget 实际展示字段（id / name / address / online / 三项占用）与 recentServerIDs，忽略 `generatedAt` 与 `lastUpdated`；无变化不写 App Group、不 reload 时间线 | `WidgetSnapshotPublisher.swift` |
+| Live Activity 空推 | `TransferLiveActivityCenter.apply` 改为比较 `progress` 而非含 `updatedAt` 的整个 `ContentState`，进度不变不调用 `update` | `NativeActivityCenters.swift` |
+| 通知授权时机 | `NativeNotificationCenter.start()` 启动时请求一次 `.alert/.sound/.badge`（未决定时），`post()` 保留未授权兜底 | `NativeNotificationCenter.swift` |
+| 测试对齐 | `Phase6NativeTests` 新增 `targetDescription` 的 IPv6 方括号 / 已带方括号 / 去空格 3 条断言 | `Phase6NativeTests.swift` |
+| iPad 多窗口说明 | `known-limitations.md` 写明多窗口共享全局导航与弹窗状态（单例 `TamioStore` / `ServerActions` / 各 Manager），并加入真机必测项 | `known-limitations.md` |
+| 漏翻键 | `Enter an absolute path that starts with /.` 补进 iOS 5 语种 | `Localizable.xcstrings` |

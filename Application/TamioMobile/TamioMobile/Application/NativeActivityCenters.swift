@@ -78,7 +78,7 @@ final class TransferLiveActivityCenter {
 
     private func apply(_ state: TamioTransferAttributes.ContentState) {
         if let current = activeActivity() {
-            guard lastState != state else { return }
+            guard lastState?.progress != state.progress else { return }
             lastState = state
             let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(60))
             nonisolated(unsafe) let target = current
