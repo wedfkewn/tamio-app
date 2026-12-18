@@ -35,7 +35,7 @@ public enum TmuxParser {
     public static func parseSessions(_ output: String) -> [TmuxSession] {
         output.split(whereSeparator: \.isNewline).compactMap { line in
             let fields = line.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
-            guard fields.count >= 5,
+            guard fields.count == 5,
                   let windows = Int(fields[1]), let attached = Int(fields[2])
             else { return nil }
             let name = fields[0]
@@ -55,7 +55,7 @@ public enum TmuxParser {
     public static func parseWindows(_ output: String) -> [TmuxWindow] {
         output.split(whereSeparator: \.isNewline).compactMap { line in
             let fields = line.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
-            guard fields.count >= 5,
+            guard fields.count == 5,
                   let index = Int(fields[1]), let panes = Int(fields[4])
             else { return nil }
             let session = fields[0]
@@ -73,7 +73,7 @@ public enum TmuxParser {
     public static func parsePanes(_ output: String) -> [TmuxPane] {
         output.split(whereSeparator: \.isNewline).compactMap { line in
             let fields = line.split(separator: separator, omittingEmptySubsequences: false).map(String.init)
-            guard fields.count >= 11,
+            guard fields.count == 11,
                   let windowIndex = Int(fields[1]),
                   let index = Int(fields[2]),
                   let width = Int(fields[8]),

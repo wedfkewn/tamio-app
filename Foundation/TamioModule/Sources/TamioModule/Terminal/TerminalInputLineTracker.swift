@@ -5,7 +5,11 @@
 //  Rebuilds the command line from what the user types into a terminal, so
 //  the client can keep its own command history without reading the remote
 //  shell's. Handles the keys a line editor sends: Return, Backspace, Ctrl-C,
-//  Ctrl-U and CSI escape sequences (arrow keys) are consumed, not recorded.
+//  Ctrl-U, Ctrl-W and CSI escape sequences (arrow keys) are consumed, not
+//  recorded.
+//
+//  Works on Unicode scalars, not Characters: Swift reads a CR LF pair as one
+//  grapheme, and the Enter key sends exactly that.
 //
 
 import Foundation
@@ -13,7 +17,7 @@ import Foundation
 public struct TerminalInputLineTracker: Sendable, Equatable {
     private enum State: Sendable { case normal, escape, csi }
 
-    private var line = ""
+    private var line: [Unicode.Scalar] = []
     private var state: State = .normal
     private var lastWasReturn = false
 
@@ -23,19 +27,19 @@ public struct TerminalInputLineTracker: Sendable, Equatable {
     /// completed by a Return in `input` (usually zero or one).
     public mutating func feed(_ input: String) -> [String] {
         var completed: [String] = []
-        for character in input {
+        for scalar in input.unicodeScalars {
             switch state {
             case .escape:
-                state = character == "[" || character == "O" ? .csi : .normal
+                state = scalar == "[" || scalar == "O" ? .csi : .normal
                 continue
             case .csi:
                 // A CSI sequence ends with a byte in @ … ~.
-                if let ascii = character.asciiValue, (0x40 ... 0x7E).contains(ascii) { state = .normal }
+                if scalar.value >= 0x40, scalar.value <= 0x7E { state = .normal }
                 continue
             case .normal:
                 break
             }
-            switch character {
+            switch scalar {
             case "\u{1B}":
                 state = .escape
                 lastWasReturn = false
@@ -55,7 +59,7 @@ public struct TerminalInputLineTracker: Sendable, Equatable {
             case "\u{03}", "\u{15}":
                 // Ctrl-C / Ctrl-U: the line is abandoned.
                 lastWasReturn = false
-                line = ""
+                line = []
             case "\u{17}":
                 // Ctrl-W: delete the word before the cursor.
                 lastWasReturn = false
@@ -63,16 +67,16 @@ public struct TerminalInputLineTracker: Sendable, Equatable {
                 while let last = line.last, last != " " { line.removeLast() }
             default:
                 lastWasReturn = false
-                if let ascii = character.asciiValue, ascii < 0x20 || ascii == 0x7F { continue }
-                line.append(character)
+                if scalar.value < 0x20 || scalar.value == 0x7F { continue }
+                line.append(scalar)
             }
         }
         return completed
     }
 
     private mutating func flush() -> String? {
-        let command = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        line = ""
+        let command = String(String.UnicodeScalarView(line)).trimmingCharacters(in: .whitespacesAndNewlines)
+        line = []
         return command.isEmpty ? nil : command
     }
 }

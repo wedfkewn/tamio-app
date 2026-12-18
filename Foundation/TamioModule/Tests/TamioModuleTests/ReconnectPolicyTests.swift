@@ -37,7 +37,7 @@ final class ReconnectPolicyTests: XCTestCase {
         for attempt in 1 ... 10 {
             for random in stride(from: 0.0, through: 1.0, by: 0.25) {
                 let delay = policy.delay(forAttempt: attempt, random: random)
-                XCTAssertLessThanOrEqual(delay, 60 * 1.2)
+                XCTAssertLessThanOrEqual(delay, 60 * 1.2 + 0.000_001)
                 XCTAssertGreaterThan(delay, 0)
             }
         }

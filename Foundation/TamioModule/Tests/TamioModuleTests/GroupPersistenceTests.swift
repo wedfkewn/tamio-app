@@ -144,7 +144,7 @@ final class GroupPersistenceTests: XCTestCase {
         let reencoded = try PropertyListEncoder().encode(group)
         let keys = try keySets(of: reencoded)
         XCTAssertEqual(keys.top, ["id", "snippets"])
-        XCTAssertEqual(keys.items, [["attachment", "code", "comment", "group", "id", "name"]])
+        XCTAssertEqual(keys.items, [["attachment", "code", "comment", "group", "id", "isPinned", "name"]])
         XCTAssertEqual(try PropertyListDecoder().decode(RDSnippetGroup.self, from: reencoded), group)
     }
 
