@@ -72,7 +72,9 @@ final class Phase5NetworkTests: XCTestCase {
         let encoded = try JSONEncoder().encode(machine)
         let decoded = try JSONDecoder().decode(RDMachine.self, from: encoded)
         XCTAssertEqual(decoded.alternateEndpoints, machine.alternateEndpoints)
-        XCTAssertEqual(decoded.alternateEndpoints.count, 2)
+        // The invalid host is dropped; the entry that repeats the main address is kept
+        // in storage but skipped by endpointCandidates() below.
+        XCTAssertEqual(decoded.alternateEndpoints.count, 3)
 
         let candidates = decoded.endpointCandidates()
         XCTAssertEqual(candidates.count, 3)
