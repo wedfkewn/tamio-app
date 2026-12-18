@@ -22,10 +22,15 @@ public struct JumpChainHop: Equatable, Sendable, Identifiable {
 }
 
 public enum JumpChainFormatter {
-    /// Where a chain starts: this device's own name (`AgentActivityLog.deviceName`),
-    /// or "This Mac" when it cannot be read.
+    /// Where a chain starts: this device's own name (the same one the agent
+    /// activity log shows), or "This Mac" when it cannot be read.
     public static var localDeviceName: String {
-        let name = AgentActivityLog.deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if DEBUG
+            if let name = ProcessInfo.processInfo.environment["TAMIO_DEVICE_NAME"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !name.isEmpty { return name }
+        #endif
+        let host = ProcessInfo.processInfo.hostName
+        let name = (host.hasSuffix(".local") ? String(host.dropLast(6)) : host).trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? String(localized: "This Mac") : name
     }
 
