@@ -427,7 +427,7 @@ struct TamioAppShortcutsProvider: AppShortcutsProvider {
             intent: RunFavoriteSnippetIntent(),
             phrases: [
                 "Run favorite snippet in \(.applicationName)",
-                "Run \(\.$snippet) on \(\.$server) in \(.applicationName)",
+                "Run \(\.$snippet) in \(.applicationName)",
             ],
             shortTitle: "Run Favorite Snippet",
             systemImageName: "star.fill"
