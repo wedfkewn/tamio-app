@@ -339,12 +339,24 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
             identity = nil
         }
 
+        let connectStarted = Date()
         let result = shell.connectAndAuthenticate(
             identity: identity,
             autoIdentities: TamioStore.shared.workerIdentitiesForAutoAuth,
             for: machine
         ) { [self] hintText in
             putInformation(hintText)
+        }
+        if case .success = result {
+            // How long the session took from dialing to signed in, for the
+            // connection latency reading of this server.
+            let machineID = machine.id
+            let elapsed = Date().timeIntervalSince(connectStarted) * 1000
+            onMainThread {
+                MainActor.assumeIsolated {
+                    ConnectionLatencyStore.shared.record(machine: machineID, milliseconds: elapsed, kind: .sshHandshake)
+                }
+            }
         }
         switch result {
         case .success:
