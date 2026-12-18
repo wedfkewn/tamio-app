@@ -64,8 +64,11 @@ final class Phase4FileToolsTests: XCTestCase {
         XCTAssertEqual(reloaded.favorites(for: first).count, 1)
         XCTAssertEqual(reloaded.favorites(for: first).first?.label, "App folder")
 
-        XCTAssertTrue(store.toggle(path: "/srv/app", for: first))
+        // toggle returns whether the path is a bookmark afterwards.
+        XCTAssertFalse(store.toggle(path: "/srv/app", for: first))
         XCTAssertFalse(store.isFavorite(path: "/srv/app", for: first))
+        XCTAssertTrue(store.toggle(path: "/srv/app", for: first))
+        XCTAssertTrue(store.isFavorite(path: "/srv/app", for: first))
         XCTAssertNil(store.add(path: "relative/path", for: first))
     }
 
