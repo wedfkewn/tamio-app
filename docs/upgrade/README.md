@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 开发与发布主线 | `https://github.com/wedfkewn/tamio-app`（`origin`），`main` @ `3933b8f`（阶段一～五已合入；阶段六在 `feat/phase6-native`，v0.10.2 之后） |
+| 开发与发布主线 | `https://github.com/wedfkewn/tamio-app`（`origin`），`main` @ `8758910`（阶段一～六全部合入，v0.10.2 之后） |
 | 上游仓库 | `https://github.com/zxfccmm4/tamio`（remote `upstream`） |
 | 参考仓库 | `https://github.com/lollipopkit/ServerBox`（**AGPL**，只做只读功能对照，不复制源代码、不引入 Flutter） |
 | 技术栈约束 | Swift 6 / SwiftUI / Ghostty 终端；Swift Concurrency（actor / `@MainActor` / 结构化取消） |

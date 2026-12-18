@@ -71,14 +71,14 @@
 
 ## 本地化
 
-- `Application/TamioMobile/TamioMobile/Resources/Localizable.xcstrings`：新增 15 条 × 5 语种（en / zh-Hans / zh-Hant / ja / ko）。
+- `Application/TamioMobile/TamioMobile/Resources/Localizable.xcstrings`：新增 18 条 × 5 语种（en / zh-Hans / zh-Hant / ja / ko）——阶段六主体 15 条 + 阶段五 P2 的 2 条（Target 行等）+ 复审补的 1 条（invalidPath 报错）。
 - `Application/TamioMobile/TamioMobileWidgets/Localizable.xcstrings`：新增 23 条 × 5 语种（小组件与三个 Live Activity 文案）。
 - 只改 iOS 目录，未改 macOS `Localizable.xcstrings`。
 
 ## 测试
 
 - 新包 `Foundation/TamioNative/Tests/TamioNativeTests/TamioNativeTests.swift`：15 个用例 —— Deep Link 各路由往返 / URL 形状 / files path / 拒绝畸形、快照 Codec 往返 / 脱敏 / 排序与最近服务器 / 存储读写、App Group 标识稳定、Spotlight identifier 往返 / 描述关键词 / 跳过占位、Live Activity 进度分数与 phase 映射。
-- `Foundation/TamioModule/Tests/TamioModuleTests/Phase6NativeTests.swift`：2 个用例（延迟监控 token 竞态、目标校验）+ `Phase5NetworkTests` 补 `target` 断言。
+- `Foundation/TamioModule/Tests/TamioModuleTests/Phase6NativeTests.swift`：3 个用例（延迟监控 token 竞态、目标校验、`targetDescription` 的 IPv6 方括号 / 去空格）+ `Phase5NetworkTests` 补 `target` 断言。
 - CI `swift-tests` 循环新增 `Foundation/TamioNative`。
 - 本地 `ios-build Application/TamioMobile`（`XCODE_XCCONFIG_FILE=/tmp/noicon.xcconfig`）：`** BUILD SUCCEEDED **`（含 `TamioMobileWidgets.appex` 嵌入）。
 - 每 3 次本地 `ios-build` 清一次 `Application/TamioMobile/build/x86sim`。
