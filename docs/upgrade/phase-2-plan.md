@@ -36,24 +36,46 @@ Systemd / Journalctl / 进程管理 → Docker·Podman → 定时任务 → 防�
 | 控制器 | `SystemdController`（与 `TmuxController` 同形：`run` / `availability` / `units` / `unitFileStates` / `journal` / start·stop·restart·reload·enable·disable·status） | `Systemd/SystemdController.swift` | `SystemdTests` | ✅ |
 | 服务界面 | macOS / iOS 的 Services 页（列表、启停按钮、日志面板、筛选） | — | — | ❌（下一轮：模块已可被 UI 直接调用） |
 
-## WP3 Docker / Podman（未开始）
+## WP3 Docker / Podman（模块层已交付，UI 未接线）
 
-- 复用现有 `ServerInspector` 的 `docker ps` / `docker stats` 片段，抽出到 `TamioModule` 的 `ContainerEngine` 模型 + 命令 + 解析；
-- Podman 自动识别（`command -v docker` 否则 `podman`，或两者都有时 `docker context` 判断）；
-- 创建 / 删除容器、镜像 / 网络 / 卷 / Compose、详情、实时日志；危险操作确认。
-- 状态：❌
+| 项 | 实现 | 文件 | 测试 | 状态 |
+|---|---|---|---|---|
+| 引擎识别 | `ContainerCommands.detect`：`command -v docker` 否则 `podman`，都没有才输出 `container-missing`；`ContainerEngineAvailability.available(engine:version:) / .missing / .unknown` —— 没有回答或无法回答是 `.unknown`，不是「未安装」 | `Containers/ContainerCommands.swift`、`Containers/ContainerModels.swift` | `ContainerTests`（`testAvailabilityIsThreeStates`） | ✅ |
+| 容器列表 | `docker ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}'`（`LC_ALL=C`）；`ContainerSummary`（`isRunning`）；无 12+ 位十六进制 ID 的行（如报错文本）被丢弃 | `Containers/ContainerParser.swift` | `ContainerTests`（`testContainersAreParsed`、`testContainerRowsWithoutAValidIDAreSkipped`） | ✅ |
+| 实时资源 | `stats --no-stream`；`ContainerStats` 的 CPU% 与内存 / 网络 / 块设备用量，单位字符串（`0B`、`12.3kB`、`45.6MiB`、`1.5GiB`、`TiB`…）→ 字节；解析不了的列给 `nil`，不冒充 0；内存上限为 0 时 `memoryPercent` 为 `nil` | `Containers/ContainerParser.swift`、`Containers/ContainerModels.swift` | `ContainerTests`（`testStatsWithUnits`、`testUnknownUnitsAreNilNotZero`） | ✅ |
+| 启停 / 重启 / 删除 / 日志 | `ContainerCommands.start/stop/restart/remove(force:)/logs(lines:timestamps:)`；容器名与 ID 先过白名单（字母数字 `_ . -`，字母或数字开头，≤128）再 `ShellQuote.single`，其余一律拒绝（返回 `nil`，不生成命令）；`logs --tail` 夹在 1…5000 | `Containers/ContainerCommands.swift` | `ContainerTests`（`testCommandsQuoteValidReferencesAndRefuseOthers`） | ✅ |
+| 镜像 / 网络 / 卷 / Compose | `images`、`network ls`、`volume ls`（`LC_ALL=C` + 制表符模板）；`compose ls -a --format json`（旧版 CLI 打印报错文本 → 空列表，不崩溃） | 同上、`Containers/ContainerParser.swift` | `ContainerTests`（`testImagesNetworksVolumes`、`testComposeProjectsFromJSON`） | ✅ |
+| 容器详情 | `inspect` JSON → `ContainerDetail`：镜像、命令、状态、启动/结束时间、重启策略、健康、挂载、网络；**环境变量只计数不保留**（常含口令） | `Containers/ContainerParser.swift` | `ContainerTests`（`testInspectReadsTheEssentialsAndCountsEnvironment`、`testInspectWithoutOptionalSections`） | ✅ |
+| 控制器 | `ContainerController`（`run` / `availability` / `containers` / `stats` / `images` / `networks` / `volumes` / `composeProjects` / `inspect` / `logs` / `start`·`stop`·`restart`·`remove`）；未连接时查询返回 `nil`（问不到），空数组表示「问了，是空的」 | `Containers/ContainerController.swift` | `ContainerTests`（`testAnUnconnectedShellAnswersNil`） | ✅ |
+| 创建容器 / 进入容器终端 / 删除二次确认 / Compose 起停 / 后端改成实时 `stats` 流 | — | — | — | ❌ |
+| Docker / Podman 界面（容器列表、启停按钮、日志面板、详情） | — | — | — | ❌（下一轮接线，模块可直接调用） |
 
-## WP4 定时任务（未开始）
+## WP4 定时任务（模块层已交付，UI 未接线）
 
-- Crontab 查看 / 编辑（`crontab -l`、写临时文件再 `crontab -` 原子替换）、Systemd Timer、Cron 表达式解析与下次执行时间预览（纯 Swift 解析器 + 单测）。状态：❌
+| 项 | 实现 | 文件 | 测试 | 状态 |
+|---|---|---|---|---|
+| Cron 表达式解析与构建 | `CronExpression`：5 字段与 `@daily`/`@weekly`/`@monthly`/`@yearly`/`@annually`/`@midnight`/`@hourly`；步长 `*/n`、`a-b/n`、`5/15`，范围、列表、月/周英文名；范围校验（`60` 分、`24` 时、`0` 日、`13` 月、`8` 周、`*/0`、倒序范围一律 `nil`）；`@reboot` 无排程返回 `nil`；周 7 归一为 0 | `Cron/CronExpression.swift` | `CronTests`（`testStepsRangesListsAndNames`、`testWhatCronWouldRejectIsNil`、`testMacros`） | ✅ |
+| 下次执行时间（服务器时区） | `nextDate(after:timeZone:)` 在**服务器时区**的日历里计算（`date +%z` → `TimeZone`），严格晚于当前时刻、分钟级准确；Vixie cron 的 DOM/DOW 规则（两者都受限时任一命中即可）；永不存在的日期（2 月 30 日）返回 `nil`，不伪造 | 同上；`CronParser.parseUTCOffset` | `CronTests`（`testNextRunIsStrictlyAfterAndMinuteAccurate`、`testNextRunCrossesMidnightMonthsAndWeekdays`、`testDayOfMonthAndWeekdayFollowVixieCron`、`testNextRunUsesTheServerTimeZone`） | ✅ |
+| 可视化构建器 | `everyMinutes` / `hourly` / `daily` / `weekly` / `monthly` 越界一律 `nil` | 同上 | `CronTests`（`testBuildersStayInRange`） | ✅ |
+| Crontab 文档 | `CrontabDocument`：逐行往返，注释 / `SHELL=` / `MAILTO=` / 空行 / 认不出的行**原样写回**，用户没改的行一个字节都不动（保留原始空格与写法）；新增、替换、停用（`# tamio-disabled: ` 前缀）、启用、删除；命令含换行一律拒绝；`nextRun` 跳过已停用条目取最早 | `Cron/CrontabDocument.swift` | `CronTests`（`testCrontabIsReadAndRoundTripsUnchanged`、`testUnusualSpacingAndUnknownLinesAreKeptVerbatim`、`testAddingEditingDisablingAndRemoving`、`testNextRunSkipsDisabledEntriesAndPicksTheEarliest`） | ✅ |
+| Crontab 原子替换 + 冲突检测 | `CronCommands.readCrontab`：`crontab -l` 用哨兵区分 有内容 / 没有 crontab / 读失败 —— **读失败绝不当作空 crontab**；`CronCommands.write`：新内容写到 `mktemp` 临时文件后 `crontab <file>` 整份安装；写入前比较服务器当前 crontab 的 `cksum` 与读取时的校验和，不一致输出 `cron-changed` 且不写；输出 `cron-ok` / `cron-error`（附 CLI 原话） | `Cron/CronCommands.swift`、`Cron/CronParser.swift`、`Cron/CronController.swift` | `CronTests`（`testCrontabReadAnswers`、`testWriteResultAnswers`、`testWriteCommandIsAtomicAndChecksTheChecksum`） | ✅ |
+| Systemd Timer | `systemctl list-timers --all` 行解析（NEXT / LAST 日期按服务器时区解析，`-` 与 `n/a` 为 `nil`；报错文本行忽略）；启停 / enable / disable 复用 `SystemdCommands` 的单元名校验 | `Cron/CronParser.swift`、`Cron/CronController.swift` | `CronTests`（`testTimerRowsAreParsed`、`testAnUnconnectedShellAnswersNil`） | ✅ |
+| 定时任务界面（列表、新建表单、启停按钮、下次执行预览） | — | — | — | ❌（下一轮接线） |
 
-## WP5 防火墙（未开始）
+## WP5 防火墙（未开始，第三批）
 
 - UFW / firewalld / nftables 自动识别、规则查看 / 增删、端口与白名单、防锁死（修改前检查 SSH 端口与当前连接）、回滚（保存快照并在超时未确认时恢复）。状态：❌
 
-## WP6 软件包管理（未开始）
+## WP6 软件包管理（未开始，第三批）
 
 - 识别 APT / Pacman / DNF；已装查询、搜索、可更新列表、安装 / 卸载 / 升级、日志；需要交互输入时切到终端。状态：❌
+
+## 第二批交付摘要（分支 `feat/phase2-ops-2`）
+
+- 复审 P2-1：`ProcessListParser.listCommand` 与 `ProcessCommands.kill` 的 `ps` 前加 `LC_ALL=C`；`SystemdController.journal` 改为 `[JournalEntry]?`（问不到是 `nil`，问到但没有条目才是 `[]`），补 `testPSRunsInTheCLocale`。
+- 新增 `Foundation/TamioModule/Sources/TamioModule/Containers/`（`ContainerModels.swift`、`ContainerParser.swift`、`ContainerCommands.swift`、`ContainerController.swift`）与 `Cron/`（`CronExpression.swift`、`CrontabDocument.swift`、`CronCommands.swift`、`CronParser.swift`、`CronController.swift`）。
+- 新增测试 `ContainerTests.swift`、`CronTests.swift`。
+- 未做（明确留到下一批）：Docker/Podman 与定时任务的 macOS / iOS 界面接线；防火墙（WP5）；软件包管理（WP6）；容器创建 / 进入容器终端 / 实时 `logs -f` 与 `stats` 流。
 
 ## 本轮交付摘要
 

@@ -42,3 +42,6 @@
 | 进程列表解析（含 startTag 防误杀）、进程树、运行时间、信号与 nice 命令 | `Foundation/TamioModule/Sources/TamioModule/Processes/` |
 | Systemd 服务与 journalctl 模块（`SystemdUnit` / `JournalEntry` / 解析 / 命令 / 控制器） | `Foundation/TamioModule/Sources/TamioModule/Systemd/` |
 | macOS 进程页：共享解析、Uptime 列、信号二次确认 | `Application/Tamio/Interface/Monitor/MacProcessesAndContainers.swift` |
+| Docker / Podman 模块（引擎识别三态、容器列表/启停/日志/详情、stats、镜像、网络、卷、Compose） | `Foundation/TamioModule/Sources/TamioModule/Containers/` |
+| 定时任务模块（Cron 表达式与下次执行时间、Crontab 文档往返编辑、原子替换+校验和冲突检测、Systemd Timer 列表） | `Foundation/TamioModule/Sources/TamioModule/Cron/` |
+| `ps` 统一 `LC_ALL=C`、`SystemdController.journal` 未知返回 `nil`（P2-1） | `Processes/ServerProcess.swift`、`Processes/ProcessCommands.swift`、`Systemd/SystemdController.swift` |
