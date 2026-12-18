@@ -14,7 +14,8 @@ public struct RDSnippet: Codable, Identifiable, Equatable, Sendable {
         group: String = "",
         code: String = "",
         comment: String = "",
-        attachment: [String: String] = [:]
+        attachment: [String: String] = [:],
+        isPinned: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -22,6 +23,23 @@ public struct RDSnippet: Codable, Identifiable, Equatable, Sendable {
         self.code = code
         self.comment = comment
         self.attachment = attachment
+        self.isPinned = isPinned
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, group, code, comment, attachment, isPinned
+    }
+
+    /// `isPinned` was added later: snippets saved before it decode as not pinned.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        group = try container.decodeIfPresent(String.self, forKey: .group) ?? ""
+        code = try container.decodeIfPresent(String.self, forKey: .code) ?? ""
+        comment = try container.decodeIfPresent(String.self, forKey: .comment) ?? ""
+        attachment = try container.decodeIfPresent([String: String].self, forKey: .attachment) ?? [:]
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
     }
 
     public var id: UUID
@@ -32,6 +50,10 @@ public struct RDSnippet: Codable, Identifiable, Equatable, Sendable {
     public var comment: String
 
     public var attachment: [String: String]
+
+    /// Starred: shown first in the snippet lists and pinned to the top of
+    /// the terminal's snippet panel.
+    public var isPinned: Bool = false
 
     public func isQualifiedForSearch(text: String) -> Bool {
         let searchText = text.lowercased()
@@ -48,6 +70,16 @@ public struct RDSnippet: Codable, Identifiable, Equatable, Sendable {
             return true
         }
         return false
+    }
+
+    /// The `{{param}}` placeholders in `code`, in order.
+    public var parameters: [SnippetParameter] {
+        SnippetTemplate.parameters(in: code)
+    }
+
+    /// `code` with `values` substituted for its placeholders.
+    public func rendered(with values: [String: String]) -> String {
+        SnippetTemplate.render(code, values: values)
     }
 
     private enum AttachmentKey: String {

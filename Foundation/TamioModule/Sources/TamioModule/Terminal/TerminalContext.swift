@@ -183,6 +183,9 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
 
     private var _dataBuffer: String = ""
     private var bufferAccessLock = NSLock()
+    /// Rebuilds the command line the user types, for the client-side
+    /// command history. Guarded by `bufferAccessLock`.
+    private var inputLineTracker = TerminalInputLineTracker()
 
     public func getBuffer() -> String {
         bufferAccessLock.lock()
@@ -196,7 +199,18 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
         guard !closed else { return }
         bufferAccessLock.lock()
         _dataBuffer += str
+        let completedCommands = inputLineTracker.feed(str)
         bufferAccessLock.unlock()
+        if remoteType == .machine, !completedCommands.isEmpty {
+            let machineID = machine.id
+            onMainThread {
+                MainActor.assumeIsolated {
+                    for command in completedCommands {
+                        CommandHistoryStore.shared.record(command, for: machineID)
+                    }
+                }
+            }
+        }
         if str.contains("\r") || str.contains("\n") {
             onMainThread { [weak self] in
                 self?.isAtIdlePrompt = false
