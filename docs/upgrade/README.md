@@ -12,6 +12,7 @@
 | 技术栈约束 | Swift 6 / SwiftUI / Ghostty 终端；Swift Concurrency（actor / `@MainActor` / 结构化取消） |
 | AI 约束 | **不新增** AI Agent、模型调用、AI 对话功能；现有 `TamioAssistant` / `AssistantKit` / MCP 模块**保留现状，不再投入** |
 | 验收环境 | 本地为 Linux 容器（无 Xcode），编译与测试统一走 GitHub Actions（`swift-tests` + `build-simulator`） |
+| 平台重心（2026-12-18 调整） | 后续增量开发（阶段二～六的新功能、UI 接线、交互打磨、5 语种本地化）**聚焦 iOS / iPadOS**（`Application/TamioMobile`）与共享层 `Foundation/`；**停止** macOS 端（`Application/Tamio`）的新功能与 UI 投入，macOS 仅保持原有代码可编译（`build-macos` 不破），也不做 macOS 专属能力（如 macOS 应用锁） |
 
 ## 文档
 
@@ -29,3 +30,4 @@
 4. 私钥、密码、令牌只经 Keychain / 既有加密存储，不写入日志或仓库。
 5. 缺失的监控数据展示为"不支持 / 未知"，不伪造。
 6. 尽量以独立模块实现，减少对上游核心代码的侵入。
+7. 平台范围：iOS / iPadOS 优先（iPhone 与 iPad 自适应布局）；新增代码不得破坏 macOS 端既有编译。

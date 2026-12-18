@@ -5,6 +5,13 @@ Systemd / Journalctl / 进程管理 → Docker·Podman → 定时任务 → 防�
 
 图例：✅ 已交付并有单测；🟡 仅模块层或部分交付；❌ 未做。
 
+## 平台范围（2026-12-18 起）
+
+- 后续增量开发（阶段二～六的新功能、UI 接线、交互打磨、5 语种本地化）**聚焦 iOS / iPadOS**（`Application/TamioMobile`）与共享层 `Foundation/`。
+- **停止** macOS 端（`Application/Tamio`）的新功能与 UI 投入：本批之后不再在 macOS 端新建页面或接线；第六阶段的 macOS 专属能力（如 macOS 应用锁）不做。
+- 保留 `Application/Tamio` 既有代码不破坏：`build-macos` 编译保持绿色，不为通过编译删除原有功能。
+- 本地编译快检用 `ios-build Application/TamioMobile`，远端验收用 GitHub Actions 的 `swift-tests` + `build-simulator`（并保持 `build-macos` 不破）。
+
 ## 原则
 
 - 全部通过既有 SSH 通道（`NSRemoteShell.beginExecute`）执行，不要求服务器安装任何额外程序。
