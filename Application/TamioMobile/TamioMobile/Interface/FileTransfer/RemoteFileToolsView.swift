@@ -330,8 +330,16 @@ struct RemoteSearchResultsView: View {
 @MainActor
 enum RemoteFileShare {
     static func present(_ url: URL) {
-        guard let presenter = UIWindow.shutUpKeyWindow?.topMostViewController else { return }
+        guard let presenter = UIWindow.shutUpKeyWindow?.topMostViewController else {
+            FileTransferContext.cleanupPreview(at: url)
+            return
+        }
         let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // The share sheet reads the downloaded copy; once it is gone (or the
+        // sheet was dismissed) the scratch folder can go too.
+        activity.completionWithItemsHandler = { _, _, _, _ in
+            FileTransferContext.cleanupPreview(at: url)
+        }
         if let popover = activity.popoverPresentationController {
             popover.sourceView = presenter.view
             popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.maxY - 80, width: 1, height: 1)

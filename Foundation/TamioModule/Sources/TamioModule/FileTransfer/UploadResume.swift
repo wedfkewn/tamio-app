@@ -62,6 +62,14 @@ public enum UploadResume {
     /// The hidden part name a file called `name` is uploaded to.
     public static func partName(for name: String) -> String { ".\(name).tamio-part" }
 
+    /// Where a resumed upload's progress shows on the whole file's bar: the
+    /// bytes already on the server (`offset`) plus what the remainder upload
+    /// of `completed` bytes has sent so far, capped at `total`.
+    public static func resumedProgress(offset: Int64, total: Int64, completed: Int64) -> Int64 {
+        guard total > 0 else { return 0 }
+        return min(total, max(0, offset) + max(0, completed))
+    }
+
     /// Whether to continue from `remotePartSize` or start again. A record
     /// is only trusted when the local file is still the same size and has
     /// the same modification time — a changed file starts over.

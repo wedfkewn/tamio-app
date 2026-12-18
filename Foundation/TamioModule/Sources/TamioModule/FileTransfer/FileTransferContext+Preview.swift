@@ -38,4 +38,13 @@ public extension FileTransferContext {
         }
         return local
     }
+
+    /// Removes the scratch folder `downloadForPreview` created for `url`.
+    /// Only folders named `TamioPreview-…` are touched, so a wrong URL can
+    /// never take anything else with it.
+    nonisolated static func cleanupPreview(at url: URL) {
+        let folder = url.deletingLastPathComponent()
+        guard folder.lastPathComponent.hasPrefix("TamioPreview-") else { return }
+        try? FileManager.default.removeItem(at: folder)
+    }
 }

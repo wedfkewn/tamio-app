@@ -190,6 +190,17 @@ final class Phase4FileToolsTests: XCTestCase {
         XCTAssertEqual(UploadResume.decide(record: rec, localSize: 0, localModificationTime: 5, remotePartSize: 0), .fresh)
     }
 
+    func testResumedUploadProgressStartsAtOffsetAndReachesTotal() {
+        // A resumed upload reports the remainder from 0; the bar must start at
+        // the bytes already on the server instead and end at the full size.
+        XCTAssertEqual(UploadResume.resumedProgress(offset: 40, total: 100, completed: 0), 40)
+        XCTAssertEqual(UploadResume.resumedProgress(offset: 40, total: 100, completed: 30), 70)
+        XCTAssertEqual(UploadResume.resumedProgress(offset: 40, total: 100, completed: 60), 100)
+        XCTAssertEqual(UploadResume.resumedProgress(offset: 40, total: 100, completed: 999), 100)
+        XCTAssertEqual(UploadResume.resumedProgress(offset: -1, total: 100, completed: 10), 10)
+        XCTAssertEqual(UploadResume.resumedProgress(offset: 10, total: 0, completed: 10), 0)
+    }
+
     func testUploadResumeRemainderCopiesFromOffset() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("tamio-resume-\(UUID().uuidString).bin")
         let data = Data((0 ..< 200).map { UInt8($0 % 251) })

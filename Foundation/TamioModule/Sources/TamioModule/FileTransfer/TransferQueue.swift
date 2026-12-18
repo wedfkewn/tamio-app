@@ -724,11 +724,25 @@ public final class TransferJob: ObservableObject, Identifiable {
                                 failure = flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\(name) could not be uploaded.")) : nil
                             }
                         } else if case let .resume(offset) = decision, offset < localSize {
+                            // The remainder upload starts its own progress at 0; fold the
+                            // offset already on the server back in so the bar starts where
+                            // the last attempt stopped and climbs smoothly to 100%.
+                            let resumed = tally.update(file: partName, completed: offset)
+                            report(name, resumed, resumed - offset + localSize, 0, true)
+                            let resumeProgress: NSRemoteFileTransferProgressBlock = { _, remainderProgress, speed in
+                                let adjusted = Progress(totalUnitCount: max(localSize, 1))
+                                adjusted.completedUnitCount = UploadResume.resumedProgress(
+                                    offset: offset,
+                                    total: localSize,
+                                    completed: remainderProgress.completedUnitCount
+                                )
+                                progress(partName, adjusted, speed)
+                            }
                             if let remainder = UploadResume.makeRemainder(of: source, from: offset) {
                                 defer { try? FileManager.default.removeItem(at: remainder) }
                                 let restName = ".tamio-rest-\(UUID().uuidString.prefix(8))"
                                 let restPath = (destination as NSString).appendingPathComponent(restName)
-                                if shell.requestUpload(forFileAndWait: remainder.path, toDirectory: destination, named: restName, onProgress: progress, withContinuationHandler: { flag.value }) {
+                                if shell.requestUpload(forFileAndWait: remainder.path, toDirectory: destination, named: restName, onProgress: resumeProgress, withContinuationHandler: { flag.value }) {
                                     let merge = "cat \(ShellQuote.single(restPath)) >> \(ShellQuote.single(partPath)) && rm -f \(ShellQuote.single(restPath))"
                                     let merged = RemoteCommandRunner.run(shell, command: merge, timeout: 300)
                                     if merged.exitCode != 0 {
