@@ -93,6 +93,28 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             build
 
+  build-macos:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/'))
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache SwiftPM packages and Sparkle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            DerivedData/macOSDebug/SourcePackages
+            External/Sparkle
+          key: ${{ runner.os }}-macos-dbg-spm-${{ hashFiles('**/Package.swift', '**/Package.resolved', 'Workflow/Scripts/sparkle.sh') }}
+          restore-keys: ${{ runner.os }}-macos-dbg-spm-
+
+      - name: Build Tamio for macOS
+        run: |
+          set -euo pipefail
+          DERIVED_DATA_PATH=DerivedData/macOSDebug bash Workflow/Scripts/build-macos.sh Debug
+
   build-ios-release:
     if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
     runs-on: macos-26
