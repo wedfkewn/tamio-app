@@ -57,10 +57,10 @@ func monitorAlertText(_ alert: MonitorAlert) -> String {
 
 func monitorAlertShortText(_ alert: MonitorAlert) -> String {
     switch alert.metric {
-    case .cpu: return String(format: "CPU %.0f%%", alert.value)
-    case .memory: return String(format: "Memory %.0f%%", alert.value)
-    case .disk: return String(format: "Disk %.0f%%", alert.value)
-    case .temperature: return String(format: "%.0f°C", alert.value)
+    case .cpu: return String(format: String(localized: "CPU %.0f%%"), alert.value)
+    case .memory: return String(format: String(localized: "Memory %.0f%%"), alert.value)
+    case .disk: return String(format: String(localized: "Disk %.0f%%"), alert.value)
+    case .temperature: return String(format: String(localized: "%.0f°C"), alert.value)
     }
 }
 

@@ -391,16 +391,17 @@ public extension ServerStatus {
     """
 
     /// Runs the extended probe on an open shell and stores the parsed
-    /// readings. True when the server answered at least one section.
+    /// readings. True whenever the probe ran and the server printed
+    /// something — even an answer with no sensors or no hardware is a real
+    /// answer ("none"), stored so the caller advances its slow clock. False
+    /// only when nothing came back at all (the connection likely dropped):
+    /// the caller then keeps the old reading and backs off.
     @discardableResult
     func requestExtendedInfo(with remote: NSRemoteShell, timeout: Double) -> Bool {
         nonisolated(unsafe) let remote = remote
         let raw = ServerStatus.downloadResultFrom(shell: remote, command: ServerStatus.extendedScript, timeout: timeout)
-        let sections = ProcParsers.splitMonitorSections(raw)
-        guard sections["uname"] != nil || sections["thermal"] != nil || sections["who"] != nil || sections["cpuinfo"] != nil else {
-            return false
-        }
-        let extended = ExtendedMetricsParser.assemble(sections)
+        guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        let extended = ExtendedMetricsParser.assemble(ProcParsers.splitMonitorSections(raw))
         onMainThread { [weak self] in
             guard let self else { return }
             objectWillChange.send()
@@ -409,15 +410,17 @@ public extension ServerStatus {
         return true
     }
 
-    /// Runs the SMART probe and stores its answer. True when the server
-    /// answered (a disk list, missing smartctl, or no permission all count).
+    /// Runs the SMART probe and stores its answer. True whenever the probe
+    /// printed something — a disk list, `smart-missing`, no permission, and
+    /// also an answer this parser cannot classify (stored as `.unknown`) all
+    /// count as "ran"; otherwise the session would re-run smartctl on every
+    /// 3-second tick. False only when nothing came back at all.
     @discardableResult
     func requestSmartInfo(with remote: NSRemoteShell, timeout: Double) -> Bool {
         nonisolated(unsafe) let remote = remote
         let raw = ServerStatus.downloadResultFrom(shell: remote, command: ServerStatus.smartScript, timeout: timeout)
         guard !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         let health = ExtendedMetricsParser.parseSmartHealth(raw)
-        if health == .unknown { return false }
         onMainThread { [weak self] in
             guard let self else { return }
             objectWillChange.send()

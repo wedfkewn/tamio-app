@@ -227,9 +227,17 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
     private var delayTask: Task<Void, Never>?
     private let backgroundSlots: BackgroundMonitorSlots?
     private var refreshRequested = false
-    /// When the slow probes last answered, by this Mac's clock.
+    /// When the slow probes last ran, by this Mac's clock.
     private var lastExtendedAt: Date?
     private var lastSmartAt: Date?
+    /// Backoff after a slow probe came back empty, and how many times in a row.
+    private var extendedRetryAt: Date?
+    private var smartRetryAt: Date?
+    private var extendedFailures = 0
+    private var smartFailures = 0
+    /// One slow probe run at a time; the run lives on its own task so it
+    /// never holds up the fast sample loop.
+    private var slowInFlight = false
     private static let signposter = OSSignposter(subsystem: "sb.moe.tamio", category: "BackgroundMonitor")
     @MainActor private var hasWarmShell = false
 
@@ -466,6 +474,10 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     // trusting readings from before the reconnect.
                     lastExtendedAt = nil
                     lastSmartAt = nil
+                    extendedRetryAt = nil
+                    smartRetryAt = nil
+                    extendedFailures = 0
+                    smartFailures = 0
                     if !background, recordsConnection { recordConnection(banner: banner) }
                 }
                 if read {
@@ -474,7 +486,7 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
                     history.record(status, at: now)
                     lastUpdate = now
                     MonitorHistoryStore.shared.save(history, for: machine.id)
-                    if scope == .full, !background { await refreshSlowInfo(timeout: timeout) }
+                    if scope == .full, !background { scheduleSlowInfo(timeout: timeout) }
                 } else {
                     emptyRounds += 1
                     retryDelay = emptyRounds == 1 ? 1 : min(30, 5 * (emptyRounds - 1))
@@ -496,19 +508,53 @@ public final class MonitorSession: ObservableObject, Identifiable, Equatable {
         phase = .closed
     }
 
+    /// Starts the slow probes on their own task so a `smartctl` run (which
+    /// can take seconds) never holds up the fast sample loop. One run at a
+    /// time: a call while one is still in flight is ignored.
+    @MainActor private func scheduleSlowInfo(timeout: Double) {
+        guard !slowInFlight, !isShutDown else { return }
+        slowInFlight = true
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.refreshSlowInfo(timeout: timeout)
+            self.slowInFlight = false
+        }
+    }
+
     /// Reads the slow probes (temperatures, frequency, users, hardware, and
     /// much less often SMART) when their own clocks are due. Only a full
     /// monitor reading runs them: a background summary that merely keeps a
-    /// server card fresh never wakes a sleeping disk.
+    /// server card fresh never wakes a sleeping disk. A probe that printed
+    /// nothing is retried with a backoff instead of on every tick.
     @MainActor private func refreshSlowInfo(timeout: Double) async {
         let now = Date()
-        if MonitorCadence.isDue(last: lastExtendedAt, now: now, interval: MonitorCadence.extendedInterval()) {
+        let extendedInterval = MonitorCadence.extendedInterval()
+        if extendedRetryAt.map({ now >= $0 }) ?? true,
+           MonitorCadence.isDue(last: lastExtendedAt, now: now, interval: extendedInterval)
+        {
             let ok = await onWorker { self.pollExtended(timeout: timeout) }
-            if ok { lastExtendedAt = now }
+            if ok {
+                lastExtendedAt = now
+                extendedFailures = 0
+                extendedRetryAt = nil
+            } else {
+                extendedFailures += 1
+                extendedRetryAt = now.addingTimeInterval(MonitorCadence.retryDelay(failures: extendedFailures, interval: extendedInterval))
+            }
         }
-        if MonitorCadence.isDue(last: lastSmartAt, now: now, interval: MonitorCadence.smartInterval()) {
+        let smartInterval = MonitorCadence.smartInterval()
+        if smartRetryAt.map({ now >= $0 }) ?? true,
+           MonitorCadence.isDue(last: lastSmartAt, now: now, interval: smartInterval)
+        {
             let ok = await onWorker { self.pollSmart(timeout: max(timeout, 20)) }
-            if ok { lastSmartAt = now }
+            if ok {
+                lastSmartAt = now
+                smartFailures = 0
+                smartRetryAt = nil
+            } else {
+                smartFailures += 1
+                smartRetryAt = now.addingTimeInterval(MonitorCadence.retryDelay(failures: smartFailures, interval: smartInterval))
+            }
         }
     }
 

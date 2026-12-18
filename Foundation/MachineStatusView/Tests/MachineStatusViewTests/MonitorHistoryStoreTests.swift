@@ -122,5 +122,11 @@ final class MonitorHistoryStoreTests: XCTestCase {
         XCTAssertEqual(MonitorCadence.extendedInterval(defaults: defaults), 5)
         MonitorCadence.setSmartInterval(600, defaults: defaults)
         XCTAssertEqual(MonitorCadence.smartInterval(defaults: defaults), 600)
+        // A slow probe that came back empty backs off: 5 s, 10 s, … up to its interval.
+        XCTAssertEqual(MonitorCadence.retryDelay(failures: 1, interval: 30), 5)
+        XCTAssertEqual(MonitorCadence.retryDelay(failures: 2, interval: 30), 10)
+        XCTAssertEqual(MonitorCadence.retryDelay(failures: 9, interval: 30), 30)
+        XCTAssertEqual(MonitorCadence.retryDelay(failures: 1, interval: 300), 5)
+        XCTAssertEqual(MonitorCadence.retryDelay(failures: 100, interval: 300), 60)
     }
 }

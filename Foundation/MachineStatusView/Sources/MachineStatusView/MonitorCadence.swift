@@ -45,6 +45,14 @@ public enum MonitorCadence {
         defaults.set(clampedSmart(value), forKey: smartIntervalKey)
     }
 
+    /// How long to wait before repeating a slow probe that could not run
+    /// (no output): 5 s, 10 s, … capped at the probe's own interval, so a
+    /// dropped connection is retried with a backoff instead of every tick.
+    public static func retryDelay(failures: Int, interval: TimeInterval) -> TimeInterval {
+        let step = min(max(1, failures), 12)
+        return min(interval, 5 * Double(step))
+    }
+
     /// Whether a probe last run at `last` is due again at `now`. nil (never
     /// run) is always due.
     public static func isDue(last: Date?, now: Date, interval: TimeInterval) -> Bool {

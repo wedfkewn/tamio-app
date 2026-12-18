@@ -55,7 +55,7 @@ private struct ExtendedCard<Content: View>: View {
 }
 
 private struct ExtendedRow: View {
-    let label: String
+    let label: LocalizedStringKey
     let value: String
 
     var body: some View {
@@ -132,7 +132,7 @@ private struct TemperatureCard: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         ForEach(sensors.prefix(8)) { sensor in
-                            ExtendedRow(label: sensor.name,
+                            ExtendedRow(label: LocalizedStringKey(sensor.name),
                                         value: String(format: "%.1f °C", sensor.celsius))
                         }
                         if sensors.count > 8 {
@@ -285,7 +285,7 @@ private struct SmartHealthCard: View {
                                 }
                             }
                             Spacer(minLength: 8)
-                            Text(disk.healthy ? "Healthy" : "Failing")
+                            Text(disk.healthy ? LocalizedStringKey("Healthy") : LocalizedStringKey("Failing"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(disk.healthy ? Color.green : Color.red)
                         }
