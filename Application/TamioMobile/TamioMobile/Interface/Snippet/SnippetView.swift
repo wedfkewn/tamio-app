@@ -33,7 +33,10 @@ struct SnippetView: View {
         if !searchText.isEmpty {
             result = result.filter { $0.isQualifiedForSearch(text: searchText) }
         }
-        return result.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return result.sorted {
+            if $0.isPinned != $1.isPinned { return $0.isPinned }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     private var columns: [GridItem] {
@@ -167,6 +170,8 @@ private struct MobileSnippetCard: View {
             Button("Duplicate") { SnippetActions.duplicate(snippet.id) }
             Button("Copy Command") { UIBridge.sendPasteboard(str: snippet.code) }
             Divider()
+            Button(snippet.isPinned ? "Unpin" : "Pin") { SnippetActions.togglePin(snippet.id) }
+            Divider()
             Button("Delete…", role: .destructive) { SnippetActions.delete(snippet.id) }
         }
     }
@@ -188,6 +193,13 @@ enum SnippetActions {
         copy.id = UUID()
         copy.name += " " + String(localized: "copy")
         TamioStore.shared.snippetGroup.insert(copy)
+    }
+
+    /// Starring a snippet keeps it at the top of the list.
+    static func togglePin(_ id: RDSnippet.ID) {
+        var snippet = TamioStore.shared.snippetGroup[id]
+        snippet.isPinned.toggle()
+        TamioStore.shared.snippetGroup.insert(snippet)
     }
 
     static func delete(_ id: RDSnippet.ID) {

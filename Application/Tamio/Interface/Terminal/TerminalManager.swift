@@ -29,11 +29,11 @@ class TerminalManager: ObservableObject {
             forName: NetworkPathWatcher.pathDidChange,
             object: nil,
             queue: .main
-        ) { [weak self] note in
+        ) { note in
             let satisfied = (note.userInfo?[NetworkPathWatcher.isSatisfiedKey] as? Bool) ?? true
             guard satisfied else { return }
             MainActor.assumeIsolated {
-                self?.reconnectDroppedSessions()
+                TerminalManager.shared.reconnectDroppedSessions()
             }
         }
     }

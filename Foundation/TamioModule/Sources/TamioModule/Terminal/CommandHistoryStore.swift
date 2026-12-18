@@ -103,7 +103,7 @@ public final class CommandHistoryStore: ObservableObject {
     // MARK: - Persistence
 
     private func trim(_ machineID: RDMachine.ID) {
-        while entries.count(where: { $0.machineID == machineID }) > perMachineLimit {
+        while entries.filter({ $0.machineID == machineID }).count > perMachineLimit {
             guard let victim = entries.firstIndex(where: { $0.machineID == machineID && !$0.isStarred }) else { break }
             entries.remove(at: victim)
         }
