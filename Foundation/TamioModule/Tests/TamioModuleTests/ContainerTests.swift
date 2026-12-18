@@ -52,7 +52,7 @@ final class ContainerTests: XCTestCase {
     // MARK: - Lists
 
     private let containersOutput = """
-    a1b2c3d4e5f6\ta1b2c3d4e5f6\tweb\tnginx:1.27\trunning\tUp 2 hours\t0.0.0.0:8080->80/tcp
+    a1b2c3d4e5f6\tweb\tnginx:1.27\trunning\tUp 2 hours\t0.0.0.0:8080->80/tcp
     9f8e7d6c5b4a\tmetrics\tprom/prometheus:v2.54\trunning\tUp 2 hours\t9090/tcp
     0011223344556677\tbroken\talpine:3\texited\tExited (137) 3 minutes ago\t
     """

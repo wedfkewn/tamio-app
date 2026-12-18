@@ -78,7 +78,8 @@ final class CronTests: XCTestCase {
         XCTAssertEqual(CronExpression("@daily")?.canonical, "@daily")
         XCTAssertEqual(CronExpression("@daily")?.minute.values, [0])
         XCTAssertEqual(CronExpression("@daily")?.hour.values, [0])
-        XCTAssertEqual(CronExpression("@hourly")?.minute.values, Set(0 ... 59))
+        XCTAssertEqual(CronExpression("@hourly")?.minute.values, [0])
+        XCTAssertEqual(CronExpression("@hourly")?.hour.values, Set(0 ... 23))
         XCTAssertEqual(CronExpression("@weekly")?.dayOfWeek.values, [0])
         XCTAssertEqual(CronExpression("@monthly")?.dayOfMonth.values, [1])
         XCTAssertEqual(CronExpression("@yearly")?.month.values, [1])
@@ -268,7 +269,7 @@ final class CronTests: XCTestCase {
         XCTAssertTrue(command.contains("rm -f \"$tmp\""), "the temporary file is removed on every path")
 
         // A quote in a command cannot leave the single-quoted word.
-        XCTAssertTrue(CronCommands.write("0 3 * * * echo 'hi'\n").contains("'0 3 * * * echo '\\''hi'\\'''"))
+        XCTAssertTrue(CronCommands.write("0 3 * * * echo 'hi'\n").contains("'0 3 * * * echo '\\''hi'\\''"))
         // A hostile checksum is ignored, not pasted into the script.
         let hostile = CronCommands.write("x\n", expecting: "12; rm -rf /")
         XCTAssertFalse(hostile.contains("rm -rf"))
