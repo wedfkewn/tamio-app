@@ -22,13 +22,16 @@ final class ExtendedMetricsTests: XCTestCase {
 
     func testThermalZonesBecomeSensors() {
         let sensors = ExtendedMetricsParser.parseThermalZones(thermalFixture)
-        XCTAssertEqual(sensors.count, 2)
+        XCTAssertEqual(sensors.count, 3)
         XCTAssertEqual(sensors[0].id, "thermal:thermal_zone0")
         XCTAssertEqual(sensors[0].name, "x86_pkg_temp")
         XCTAssertEqual(sensors[0].celsius, 53.0, accuracy: 0.0001)
         XCTAssertEqual(sensors[1].celsius, 27.8, accuracy: 0.0001)
         // A zone without a value is skipped, not reported as zero.
         XCTAssertFalse(sensors.contains { $0.id == "thermal:thermal_zone2" })
+        // A sub-zero sensor is a real reading on some boards.
+        XCTAssertEqual(sensors[2].id, "thermal:thermal_zone3")
+        XCTAssertEqual(sensors[2].celsius, -5.0, accuracy: 0.0001)
     }
 
     private let hwmonFixture = """
@@ -124,7 +127,7 @@ final class ExtendedMetricsTests: XCTestCase {
         let text = "/sys/class/drm/card0/device/hwmon/hwmon1/temp1_input\t42000\n/sys/class/drm/card0/device/hwmon/hwmon2/temp1_input\t39500\n"
         XCTAssertEqual(ExtendedMetricsParser.parseDRMTemperatures(text), 42.0)
         XCTAssertNil(ExtendedMetricsParser.parseDRMTemperatures(""))
-        XCTAssertNil(ExtendedMetricsParser.parseDRMTemperatures("garbage\t0\n"))
+        XCTAssertNil(ExtendedMetricsParser.parseDRMTemperatures("garbage\t-999000\n"))
     }
 
     func testNvidiaSmiTemperatureColumnIsOptional() {
@@ -180,7 +183,7 @@ final class ExtendedMetricsTests: XCTestCase {
             "gputemp": "/sys/class/drm/card0/device/hwmon/hwmon1/temp1_input\t42000\n",
         ]
         let extended = ExtendedMetricsParser.assemble(sections)
-        XCTAssertEqual(extended.sensors.count, 5)
+        XCTAssertEqual(extended.sensors.count, 6)
         XCTAssertEqual(extended.cpuTemperatureCelsius, 53.0)
         XCTAssertEqual(extended.cpuFrequencyMHz, 2500)
         XCTAssertEqual(extended.cpuFrequencyMaxMHz, 3000)

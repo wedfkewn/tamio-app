@@ -240,14 +240,16 @@ public enum ExtendedMetricsParser {
     }
 
     /// First `model name` / `Hardware` / `Processor` line of /proc/cpuinfo.
+    /// The lowercase per-core `processor : 0` line is a core number, not a
+    /// model; only the ARM-style capitalised `Processor` key is a model.
     public static func parseCPUModel(_ text: String) -> String? {
-        let wanted = ["model name", "hardware", "processor"]
         for raw in text.split(whereSeparator: \.isNewline) {
             let parts = raw.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
             guard parts.count == 2 else { continue }
-            let key = parts[0].trimmingCharacters(in: .whitespaces).lowercased()
+            let rawKey = parts[0].trimmingCharacters(in: .whitespaces)
+            let key = rawKey.lowercased()
             let value = parts[1].trimmingCharacters(in: .whitespaces)
-            if wanted.contains(key), !value.isEmpty { return value }
+            if (key == "model name" || key == "hardware" || rawKey == "Processor"), !value.isEmpty { return value }
         }
         return nil
     }
