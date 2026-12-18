@@ -1,0 +1,33 @@
+# 自定义功能清单（上游合并时逐项核对）
+
+这份清单列出本仓库相对上游 `zxfccmm4/tamio` 的自定义改动与新增功能。每次同步上游后按表核对：
+若某项被覆盖或丢失，视为回归，必须恢复后才能合并到 `main`。
+
+## 品牌与发行（v0.10.1 / v0.10.2，提交 11284b0、0c805ec）
+
+| 项 | 位置 |
+|---|---|
+| 仓库 / 更新源 / Release 链接 → `wedfkewn/tamio-app` | `GitHubReleaseUpdater.defaultRepository`、`Application/Tamio/macOS/Info.plist`（`SUFeedURL`）、`WhatsNew`、`Workflow/Scripts/appcast.sh`、`AgentBridge` skill URL |
+| 关于页 / 设置页 / 本地化（5 语种）作者信息 → `wedfkewn`，并致谢上游 `zxfccmm4/tamio` 与 `missuo/tamio` | `Application/Tamio/Interface/Setting/*`、`TamioMobile/.../AboutView.swift`、`Localizable.xcstrings` |
+| README / website / LICENSE / EULA 版权行 | `README.md`、`README.zh-CN.md`、`website/`、`LICENSE` |
+
+## 稳定性修复（v0.10.1）
+
+| 项 | 位置 |
+|---|---|
+| `TamioTerminal` 本地化测试 fixture（SwiftPM 下读 xcstrings 生成 .strings） | `Foundation/TamioTerminal/Tests/TamioTerminalTests/LocalizationFixture.swift` |
+| `TerminalPresentation` 在主 actor 上释放（修 `testLastSessionReferenceMayBeReleasedBySSHWorker` SIGTRAP） | `Foundation/TamioTerminal/.../MainActorBox.swift` 等 |
+
+## 第一阶段：SSH 核心能力增强
+
+| 功能 | 位置 |
+|---|---|
+| 指数退避重连策略 `ReconnectPolicy` | `Foundation/TamioModule/Sources/TamioModule/Connection/ReconnectPolicy.swift`；`TerminalContext`、`PortForwardContext` |
+| 共享网络切换检测 `NetworkPathWatcher`（iOS → 双端） | `Foundation/TamioModule/Sources/TamioModule/Connection/NetworkPathWatcher.swift`；`Application/Tamio/.../TerminalManager.swift` |
+| 连接延迟检测 `TCPLatencyProbe` / `ConnectionLatencyStore` | `Foundation/TamioModule/Sources/TamioModule/Connection/` |
+| SSH 连接异常分类 `SSHErrorClassifier` | `Foundation/TamioModule/Sources/TamioModule/Diagnostics/SSHErrorClassifier.swift` |
+| Tmux 管理模块 `TmuxModels` / `TmuxParser` / `TmuxCommands` / `TmuxController` | `Foundation/TamioModule/Sources/TamioModule/Tmux/` |
+| 片段参数模板 `SnippetTemplate`、置顶收藏 `RDSnippet.isPinned` | `Foundation/TamioModule/Sources/TamioModule/Snippet/` |
+| 命令历史 `CommandHistoryStore` | `Foundation/TamioModule/Sources/TamioModule/Terminal/CommandHistoryStore.swift` |
+| 隧道端口冲突检测 / 流量统计 / 跳板链路 | `Foundation/TamioModule/Sources/TamioModule/PortForward/`、`Machine/JumpChainFormatter.swift` |
+| 上游同步检测工作流 | `.github/workflows/upstream-sync-check.yml`、`docs/upstream-sync.md` |

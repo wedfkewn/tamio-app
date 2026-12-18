@@ -1,0 +1,90 @@
+# Upstream sync check: read-only detection of new commits in zxfccmm4/tamio.
+# It never pushes, merges or overwrites main: an upstream update goes to a
+# test branch and lands only after CI is green (see docs/upstream-sync.md).
+
+name: Upstream Sync Check
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare main with upstream/main
+        id: compare
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/zxfccmm4/tamio.git 2>/dev/null || git remote set-url upstream https://github.com/zxfccmm4/tamio.git
+          git fetch --no-tags upstream main
+          BEHIND="$(git rev-list --count HEAD..upstream/main)"
+          AHEAD="$(git rev-list --count upstream/main..HEAD)"
+          echo "behind=${BEHIND}" >> "$GITHUB_OUTPUT"
+          echo "ahead=${AHEAD}" >> "$GITHUB_OUTPUT"
+          echo "main is ${AHEAD} commit(s) ahead, ${BEHIND} commit(s) behind upstream/main"
+
+      - name: Build change report
+        if: steps.compare.outputs.behind != '0'
+        env:
+          BEHIND: ${{ steps.compare.outputs.behind }}
+          AHEAD: ${{ steps.compare.outputs.ahead }}
+        run: |
+          set -euo pipefail
+          REPORT="$RUNNER_TEMP/upstream-sync-report.md"
+          {
+            echo "## 上游变更报告"
+            echo ""
+            echo "上游 https://github.com/zxfccmm4/tamio 的 \`main\` 比本仓库 \`main\` 多 **${BEHIND}** 个提交（本仓库领先 ${AHEAD} 个）。"
+            echo "检测时间 $(date -u +%Y-%m-%dT%H:%M:%SZ)，基线 \`${{ github.sha }}\`。"
+            echo ""
+            echo "### 上游新增提交"
+            echo '```'
+            git log --oneline HEAD..upstream/main | head -60
+            echo '```'
+            echo ""
+            echo "### 变更文件统计"
+            echo '```'
+            git diff --stat HEAD...upstream/main | tail -50
+            echo '```'
+            echo ""
+            echo "### 冲突预判（git merge-tree，不改工作区）"
+            echo '```'
+            if git merge-tree --write-tree HEAD upstream/main >/dev/null 2>&1; then
+              echo "无冲突（可按 docs/upstream-sync.md 在测试分支合并）"
+            else
+              echo "存在冲突：需在测试分支手工解决"
+            fi
+            echo '```'
+            echo ""
+            echo "### 下一步（详见 docs/upstream-sync.md）"
+            echo "1. \`git fetch upstream && git switch -c sync/upstream-\$(date +%Y%m%d) main && git merge --no-ff upstream/main\`"
+            echo "2. 对照 \`docs/custom-features.md\` 逐项核对自定义功能"
+            echo "3. 推送测试分支，等 swift-tests 与 build-simulator 全绿后再合并到 main —— **不得直接覆盖 main**"
+          } > "$REPORT"
+          cat "$REPORT"
+
+      - name: Open or update the upstream sync issue
+        if: steps.compare.outputs.behind != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEHIND: ${{ steps.compare.outputs.behind }}
+        run: |
+          set -euo pipefail
+          TITLE="Upstream sync: zxfccmm4/tamio has new commits"
+          EXISTING="$(gh issue list --state open --search "Upstream sync in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body-file "$RUNNER_TEMP/upstream-sync-report.md"
+          else
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/upstream-sync-report.md"
+          fi

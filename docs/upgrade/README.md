@@ -1,0 +1,30 @@
+# Tamio 功能完善与原生体验升级 — 文档索引
+
+本目录记录「Tamio 功能完善与原生体验升级」的审计结论、分阶段实施计划与验收记录。
+
+## 基线
+
+| 项 | 值 |
+|---|---|
+| 开发与发布主线 | `https://github.com/wedfkewn/tamio-app`（`origin`），`main` @ `0c805ec`（v0.10.2） |
+| 上游仓库 | `https://github.com/zxfccmm4/tamio`（remote `upstream`） |
+| 参考仓库 | `https://github.com/lollipopkit/ServerBox`（**AGPL**，只做只读功能对照，不复制源代码、不引入 Flutter） |
+| 技术栈约束 | Swift 6 / SwiftUI / Ghostty 终端；Swift Concurrency（actor / `@MainActor` / 结构化取消） |
+| AI 约束 | **不新增** AI Agent、模型调用、AI 对话功能；现有 `TamioAssistant` / `AssistantKit` / MCP 模块**保留现状，不再投入** |
+| 验收环境 | 本地为 Linux 容器（无 Xcode），编译与测试统一走 GitHub Actions（`swift-tests` + `build-simulator`） |
+
+## 文档
+
+- [`feature-matrix.md`](feature-matrix.md)：三仓库只读审计后的四分类功能对照表（已完整实现 / 已实现需完善 / 尚未实现 / 受系统限制）。
+- [`phase-1-plan.md`](phase-1-plan.md)：第一阶段（SSH 核心能力增强）实施计划与逐项交付记录。
+- [`../upstream-sync.md`](../upstream-sync.md)：上游同步机制（变更检测工作流、测试分支、冲突报告）。
+- [`../custom-features.md`](../custom-features.md)：自定义功能清单（合并上游时逐项核对，防止功能丢失）。
+
+## 约束（每个阶段都适用）
+
+1. 每个阶段严格执行：审计现有代码 → 输出实现计划 → 编写真实功能 → 单测 / mock 测试 → CI 编译验证 → 修复 → 独立 Git commit → 更新文档。
+2. 不搭建空页面、不用 TODO 代替核心功能、不伪造测试结果、不删除已有功能来换取编译通过。
+3. 所有远程命令参数做校验与 shell 转义，防止命令注入；不自动配置免密 `sudo`。
+4. 私钥、密码、令牌只经 Keychain / 既有加密存储，不写入日志或仓库。
+5. 缺失的监控数据展示为"不支持 / 未知"，不伪造。
+6. 尽量以独立模块实现，减少对上游核心代码的侵入。
