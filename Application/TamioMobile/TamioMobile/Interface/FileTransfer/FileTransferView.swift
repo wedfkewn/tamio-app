@@ -392,6 +392,18 @@ private struct MobileBrowserContent: View {
     @State private var openFilePicker = false
     @State private var showsSudoAlert = false
     @State private var sudoPasswordInput = ""
+    @State private var attributesEntry: FileEntry?
+    @State private var previewEntry: FileEntry?
+    @State private var archiveSelection: ArchiveSelection?
+    @State private var searchHits: [String] = []
+    @State private var lastSearchQuery = ""
+    @State private var showsSearchResults = false
+    @State private var favorites: [RemoteFavorite] = []
+
+    struct ArchiveSelection: Identifiable {
+        let id = UUID()
+        let names: [String]
+    }
 
     private var visibleEntries: [FileEntry] {
         model.entries(browser.entries, showsHidden: showsHidden)
@@ -415,6 +427,27 @@ private struct MobileBrowserContent: View {
                 }
             }
         }
+        .sheet(item: $attributesEntry) { entry in
+            if let remote = remoteBrowser {
+                RemoteFileAttributesSheet(browser: remote, entry: entry)
+            }
+        }
+        .sheet(item: $archiveSelection) { selection in
+            if let remote = remoteBrowser {
+                RemoteArchiveSheet(browser: remote, directory: browser.path, names: selection.names)
+            }
+        }
+        .fullScreenCover(item: $previewEntry) { entry in
+            RemoteFilePreviewView(context: context, entry: entry)
+        }
+        .sheet(isPresented: $showsSearchResults) {
+            RemoteSearchResultsView(root: browser.path, query: lastSearchQuery, hits: searchHits) { hit in
+                let parent = RemoteFileSearch.parent(of: hit)
+                browser.open(parent)
+                model.filter = (hit as NSString).lastPathComponent
+            }
+        }
+        .onAppear { reloadFavorites() }
         .alert("Use sudo for remote files", isPresented: $showsSudoAlert) {
             SecureField("Sudo password (optional)", text: $sudoPasswordInput)
             Button("Enable sudo") {
@@ -537,6 +570,30 @@ private struct MobileBrowserContent: View {
                 Button { askGoToPath() } label: {
                     Label("Go to Folder…", rx: "arrow.right")
                 }
+                if remoteBrowser != nil {
+                    Divider()
+                    Button { searchSubfolders() } label: {
+                        Label("Search Subfolders…", rx: "magnifyingglass")
+                    }
+                    if isCurrentFolderFavorite {
+                        Button { toggleFavorite() } label: {
+                            Label("Remove from Favorites", rx: "star.slash")
+                        }
+                    } else {
+                        Button { toggleFavorite() } label: {
+                            Label("Add to Favorites", rx: "star")
+                        }
+                    }
+                    if !favorites.isEmpty {
+                        Menu {
+                            ForEach(favorites) { favorite in
+                                Button(favorite.label) { browser.open(favorite.path) }
+                            }
+                        } label: {
+                            Label("Favorites", rx: "star")
+                        }
+                    }
+                }
             } label: {
                 Image(rx: "ellipsis")
             }
@@ -656,7 +713,14 @@ private struct MobileBrowserContent: View {
                                 }
                             },
                             onRename: { askRename(entry) },
-                            onDelete: { askDelete(entry) }
+                            onDelete: { askDelete(entry) },
+                            onPreview: { previewEntry = entry },
+                            onAttributes: { attributesEntry = entry },
+                            onCompress: { archiveSelection = ArchiveSelection(names: [entry.name]) },
+                            onExtract: { extract(entry) },
+                            onShare: { share(entry) },
+                            isFavorite: isFavorite(entry.path),
+                            onFavorite: { toggleFavorite(entry.path) }
                         )
                         .listRowBackground(Color.clear)
                     }
@@ -664,6 +728,93 @@ private struct MobileBrowserContent: View {
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
                 .refreshable { browser.reload() }
+                .dropDestination(for: String.self) { items, _ in
+                    guard !items.isEmpty, items.allSatisfy({ $0.hasPrefix("/") }) else { return false }
+                    onTransfer(items, peer.browser.machine, browser.machine, browser.path, browser.entries) {
+                        browser.reload()
+                    }
+                    return true
+                }
+            }
+        }
+    }
+
+    // MARK: - Phase 4 file tools
+
+    private func reloadFavorites() {
+        guard let id = browser.machine?.id else { favorites = []; return }
+        favorites = RemoteFavoritesStore.shared.favorites(for: id)
+    }
+
+    private func isFavorite(_ path: String) -> Bool {
+        guard let id = browser.machine?.id else { return false }
+        return favorites.contains { $0.path == RemoteFavoritesStore.normalize(path) }
+    }
+
+    private var isCurrentFolderFavorite: Bool { isFavorite(browser.path) }
+
+    private func toggleFavorite(_ path: String? = nil) {
+        guard let id = browser.machine?.id else { return }
+        _ = RemoteFavoritesStore.shared.toggle(path: path ?? browser.path, for: id)
+        reloadFavorites()
+    }
+
+    private func searchSubfolders() {
+        guard remoteBrowser != nil else { return }
+        UIBridge.askForInputText(
+            title: String(localized: "Search Subfolders"),
+            message: String(localized: "Searches file names under the current folder."),
+            placeholder: String(localized: "Name contains…"),
+            payload: "",
+            canCancel: true
+        ) { query in
+            let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let remote = remoteBrowser, let command = RemoteFileSearch.findCommand(root: browser.path, query: trimmed) else { return }
+            Task {
+                switch await remote.runCommand(command, timeout: 60) {
+                case let .success(output):
+                    lastSearchQuery = trimmed
+                    searchHits = RemoteFileSearch.parseFindOutput(output.output)
+                    showsSearchResults = true
+                case let .failure(error):
+                    UIBridge.presentError(with: error.message)
+                }
+            }
+        }
+    }
+
+    private func extract(_ entry: FileEntry) {
+        guard let remote = remoteBrowser, let format = RemoteArchiveFormat.detect(entry.name) else { return }
+        let directory = RemoteFileSearch.parent(of: entry.path)
+        UIBridge.requiresConfirmation(
+            message: String(localized: "Extract \(entry.name) into this folder?"),
+            confirmTitle: String(localized: "Extract"),
+            destructive: false
+        ) { confirmed in
+            guard confirmed, let command = RemoteArchiveCommands.extract(archivePath: entry.path, into: directory, format: format) else { return }
+            Task {
+                switch await remote.runCommand(command, timeout: 120) {
+                case let .success(output):
+                    if output.succeeded {
+                        UIBridge.presentSuccess(with: String(localized: "Extracted \(entry.name)"))
+                        browser.reload()
+                    } else {
+                        UIBridge.presentError(with: output.trimmedOutput.isEmpty ? String(localized: "Extraction failed.") : output.trimmedOutput)
+                    }
+                case let .failure(error):
+                    UIBridge.presentError(with: error.message)
+                }
+            }
+        }
+    }
+
+    private func share(_ entry: FileEntry) {
+        Task {
+            do {
+                let url = try await context.downloadForPreview(at: entry.path)
+                RemoteFileShare.present(url)
+            } catch {
+                UIBridge.presentError(with: error.localizedDescription)
             }
         }
     }
@@ -750,6 +901,13 @@ private struct MobileFileRow: View {
     let onCopyToPeer: () -> Void
     let onRename: () -> Void
     let onDelete: () -> Void
+    let onPreview: () -> Void
+    let onAttributes: () -> Void
+    let onCompress: () -> Void
+    let onExtract: () -> Void
+    let onShare: () -> Void
+    let isFavorite: Bool
+    let onFavorite: () -> Void
 
     private var tooLargeToEdit: Bool {
         (entry.size ?? 0) > FileTransferContext.editableSizeLimit
@@ -800,6 +958,35 @@ private struct MobileFileRow: View {
                 Button(action: onCopyToPeer) {
                     Label(transferLabel, systemImage: browser.machine == nil ? "arrow.up.circle" : "arrow.down.circle")
                 }
+                if browser.machine != nil {
+                    Divider()
+                    if !entry.isDirectory, RemotePreviewKind.detect(name: entry.name).isPreviewable {
+                        Button(action: onPreview) {
+                            Label("Preview", rx: "eye")
+                        }
+                    }
+                    if !entry.isDirectory {
+                        Button(action: onAttributes) {
+                            Label("Permissions & Owner…", rx: "lock.shield")
+                        }
+                        Button(action: onShare) {
+                            Label("Share…", rx: "square.and.arrow.up")
+                        }
+                    }
+                    if !entry.isDirectory, RemoteArchiveFormat.detect(entry.name) != nil {
+                        Button(action: onExtract) {
+                            Label("Extract Here", rx: "doc.zipper")
+                        }
+                    }
+                    Button(action: onCompress) {
+                        Label("Compress…", rx: "archivebox")
+                    }
+                    if entry.isDirectory {
+                        Button(action: onFavorite) {
+                            Label(isFavorite ? "Remove from Favorites" : "Add to Favorites", rx: isFavorite ? "star.slash" : "star")
+                        }
+                    }
+                }
                 Divider()
                 Button(action: onRename) {
                     Label("Rename…", rx: "pencil")
@@ -827,6 +1014,7 @@ private struct MobileFileRow: View {
                 onEdit()
             }
         }
+        .draggable(entry.path)
     }
 
     private var iconName: String {
@@ -927,7 +1115,7 @@ private struct TransferQueueSheet: View {
                 Button("Clear Finished") {
                     queue.clearFinished()
                 }
-                .disabled(queue.jobs.allSatisfy { $0.state == .running || $0.state == .queued })
+                .disabled(queue.jobs.allSatisfy { $0.state == .running || $0.state == .queued || $0.state == .paused })
             }
         }
     }
@@ -946,7 +1134,7 @@ private struct TransferJobRow: View {
                 statusBadge
             }
 
-            if job.state == .running {
+            if job.state == .running || job.state == .paused {
                 ProgressView(value: job.fraction)
                     .tint(.rxAccent)
                 HStack {
@@ -967,6 +1155,21 @@ private struct TransferJobRow: View {
             HStack(spacing: RX.Space.s2) {
                 Spacer()
                 if job.state == .running || job.state == .queued {
+                    if job.state == .running {
+                        Button("Pause") {
+                            TransferQueue.shared.pause(job)
+                        }
+                        .buttonStyle(.rx(size: .small))
+                    }
+                    Button("Cancel", role: .destructive) {
+                        TransferQueue.shared.cancel(job)
+                    }
+                    .buttonStyle(.rx(size: .small))
+                } else if job.state == .paused {
+                    Button("Resume") {
+                        TransferQueue.shared.resume(job)
+                    }
+                    .buttonStyle(.rx(size: .small))
                     Button("Cancel", role: .destructive) {
                         TransferQueue.shared.cancel(job)
                     }
@@ -988,6 +1191,8 @@ private struct TransferJobRow: View {
             Text("Queued").font(.rxCaption).foregroundStyle(.rxInkSecondary)
         case .running:
             Text("\(Int((job.fraction * 100).rounded()))%").font(.rxCaption.monospacedDigit()).foregroundStyle(.rxAccent)
+        case .paused:
+            Text("Paused").font(.rxCaption).foregroundStyle(.rxWarning)
         case .done:
             Label("Done", rx: "checkmark.circle.fill").font(.rxCaption).foregroundStyle(.rxSuccess)
         case .failed:

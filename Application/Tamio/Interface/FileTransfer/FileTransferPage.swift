@@ -1203,6 +1203,7 @@ private struct TransferRow: View {
         switch job.state {
         case .queued: String(localized: "Waiting")
         case .running: String(localized: "\(RXFormat.bytesString(Double(job.doneBytes))) of \(RXFormat.bytesString(Double(job.totalBytes))) · \(RXFormat.rateString(Double(job.bytesPerSecond)))")
+        case .paused: String(localized: "Paused")
         case .done: String(localized: "Done · \(RXFormat.bytesString(Double(job.totalBytes))) into \(job.destination)")
         case .failed: String(localized: "Failed")
         case .cancelled: String(localized: "Cancelled")

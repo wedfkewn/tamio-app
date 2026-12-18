@@ -34,6 +34,10 @@ struct RemoteFileEditorView: View {
     @State private var saveError: String?
     @State private var showConflictAlert = false
     @State private var confirmClose = false
+    @State private var makeBackup = false
+    @State private var showsFindBar = false
+    @State private var findText = ""
+    @State private var replaceText = ""
 
     private var name: String { (remotePath as NSString).lastPathComponent }
     private var isEdited: Bool { phase == .editing && text != savedText }
@@ -89,10 +93,42 @@ struct RemoteFileEditorView: View {
             .padding(RX.Space.s4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .editing:
-            CodeEditor(text: $text, language: language, wrapsLines: wrapsLines) { caret = $0 }
-                .ignoresSafeArea(.container, edges: .bottom)
-                .safeAreaInset(edge: .bottom, spacing: 0) { statusBar }
+            VStack(spacing: 0) {
+                if showsFindBar { findBar }
+                CodeEditor(text: $text, language: language, wrapsLines: wrapsLines) { caret = $0 }
+                    .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { statusBar }
         }
+    }
+
+    /// Find and replace above the editor: match count, Replace All.
+    private var findBar: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: RX.Space.s2) {
+                TextField("Find", text: $findText)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Text(verbatim: "\(TextFindReplace.count(of: findText, in: text)) match\(TextFindReplace.count(of: findText, in: text) == 1 ? "" : "es")")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.rxInkSecondary)
+                Button("Done") { showsFindBar = false }
+            }
+            HStack(spacing: RX.Space.s2) {
+                TextField("Replace with", text: $replaceText)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Replace All") {
+                    let outcome = TextFindReplace.replaceAll(in: text, find: findText, with: replaceText)
+                    if outcome.count > 0 { text = outcome.text }
+                }
+                .disabled(findText.isEmpty || TextFindReplace.count(of: findText, in: text) == 0)
+            }
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, RX.Space.s3)
+        .padding(.vertical, 8)
+        .background(.bar)
     }
 
     /// Language, caret position and whether there are unsaved changes.
@@ -129,10 +165,22 @@ struct RemoteFileEditorView: View {
             .keyboardShortcut("w", modifiers: .command)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            Toggle(isOn: $wrapsLines) {
-                Label("Wrap Lines", systemImage: "text.word.spacing")
+            Button {
+                showsFindBar.toggle()
+            } label: {
+                Label("Find & Replace", systemImage: "magnifyingglass")
             }
-            .help("Wrap long lines")
+            .disabled(phase != .editing)
+            Menu {
+                Toggle(isOn: $wrapsLines) {
+                    Label("Wrap Lines", systemImage: "text.word.spacing")
+                }
+                Toggle(isOn: $makeBackup) {
+                    Label("Create .bak backup before saving", systemImage: "clock.arrow.circlepath")
+                }
+            } label: {
+                Label("More", systemImage: "ellipsis.circle")
+            }
             .disabled(phase != .editing)
             if saving {
                 ProgressView()
@@ -168,7 +216,7 @@ struct RemoteFileEditorView: View {
         defer { saving = false }
         nonisolated(unsafe) let context = context
         do {
-            let updated = try await context.writeTextDocument(snapshot, to: remotePath, expected: expected, force: force)
+            let updated = try await context.writeTextDocument(snapshot, to: remotePath, expected: expected, force: force, backup: makeBackup)
             loadedDocument = updated
             savedText = snapshot
             context.loadCurrentFileList()

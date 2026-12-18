@@ -20,6 +20,7 @@
 - [`phase-1-plan.md`](phase-1-plan.md)：第一阶段（SSH 核心能力增强）实施计划与逐项交付记录。
 - [`phase-2-plan.md`](phase-2-plan.md)：第二阶段（服务器可视化运维）实施计划与逐项交付记录。
 - [`phase-3-plan.md`](phase-3-plan.md)：第三阶段（服务器监控增强）实施计划与逐项交付记录。
+- [`phase-4-plan.md`](phase-4-plan.md)：第四阶段（SFTP 文件管理增强）实施计划与逐项交付记录。
 - [`../upstream-sync.md`](../upstream-sync.md)：上游同步机制（变更检测工作流、测试分支、冲突报告）。
 - [`../custom-features.md`](../custom-features.md)：自定义功能清单（合并上游时逐项核对，防止功能丢失）。
 

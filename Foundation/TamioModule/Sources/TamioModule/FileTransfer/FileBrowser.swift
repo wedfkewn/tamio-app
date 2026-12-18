@@ -537,4 +537,53 @@ public final class RemoteBrowser: FileBrowser {
         if case let .failure(error) = result { return error }
         return nil
     }
+
+    // MARK: - Remote commands (attributes, archives)
+
+    /// Runs a shell command on this browser's connection and returns its
+    /// output with the exit status (from the marker RemoteCommandExit adds).
+    public func runCommand(_ command: String, timeout: TimeInterval = 60) async -> Result<RemoteCommandOutput, FileBrowserError> {
+        let result = await onShell { shell in RemoteCommandRunner.run(shell, command: command, timeout: timeout) }
+        switch result {
+        case let .success(output): return .success(output)
+        case let .failure(error): return .failure(error)
+        }
+    }
+
+    /// Changes a file's POSIX mode, trying SFTP setstat first and the
+    /// validated chmod command as a fallback.
+    public func setPermissions(_ mode: UInt16, atPath path: String) async -> FileBrowserError? {
+        guard RemoteFilePermissions.isValid(mode) else {
+            return FileBrowserError(String(localized: "Invalid permission value."))
+        }
+        let result = await onShell { shell -> Bool in
+            if shell.isConnectedFileTransfer, shell.requestSetPermissionsAndWait(UInt(mode), atPath: path) { return true }
+            guard let command = RemoteFileAttributeCommands.chmod(path: path, mode: mode) else { return false }
+            return RemoteCommandRunner.run(shell, command: command, timeout: 30).succeeded
+        }
+        switch result {
+        case let .success(ok):
+            guard ok else { return FileBrowserError(String(localized: "Couldn't change the permissions.")) }
+            reload()
+            return nil
+        case let .failure(error):
+            return error
+        }
+    }
+
+    /// Changes the owner (and optionally group) of a remote path through a
+    /// validated `chown` command. Returns the command's own error text.
+    public func changeOwner(path: String, owner: String, group: String?) async -> FileBrowserError? {
+        guard let command = RemoteFileAttributeCommands.chown(path: path, owner: owner, group: group) else {
+            return FileBrowserError(String(localized: "Invalid user or group name."))
+        }
+        switch await runCommand(command, timeout: 30) {
+        case let .success(output):
+            if output.succeeded { reload(); return nil }
+            let message = output.trimmedOutput
+            return FileBrowserError(message.isEmpty ? String(localized: "Couldn't change the owner.") : message)
+        case let .failure(error):
+            return error
+        }
+    }
 }

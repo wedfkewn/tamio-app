@@ -40,7 +40,26 @@ public final class TransferQueue: ObservableObject {
 
     public func cancel(_ job: TransferJob) {
         job.cancel()
-        if job.state == .queued { job.state = .cancelled }
+        if job.state == .queued || job.state == .paused { job.state = .cancelled }
+        objectWillChange.send()
+        pump()
+    }
+
+    /// Stops a running (or queued) job where it is. A paused upload keeps
+    /// its ".tamio-part" on the server and continues from that byte when
+    /// resumed; downloads keep their chunk manifest.
+    public func pause(_ job: TransferJob) {
+        guard job.state == .running || job.state == .queued else { return }
+        job.pause()
+        objectWillChange.send()
+        pump()
+    }
+
+    /// Queues a paused job again. An upload continues from the bytes the
+    /// server already has, a download from its completed chunks.
+    public func resume(_ job: TransferJob) {
+        guard job.state == .paused else { return }
+        job.resumeAfterPause()
         objectWillChange.send()
         pump()
     }
@@ -94,7 +113,7 @@ public final class TransferJob: ObservableObject, Identifiable {
     }
 
     public enum State: Sendable {
-        case queued, running, done, failed, cancelled
+        case queued, running, paused, done, failed, cancelled
     }
 
     /// What the job does with an item of the same name already in the
@@ -191,10 +210,43 @@ public final class TransferJob: ObservableObject, Identifiable {
         continueFlag.stop()
     }
 
+    func pause() {
+        continueFlag.pause()
+        state = .paused
+    }
+
+    func resumeAfterPause() {
+        continueFlag.reset()
+        state = .queued
+    }
+
     final class ContinueFlag: @unchecked Sendable {
         private let lock = NSLock()
         private var going = true
+        private var paused = false
         private var activeShells: [ObjectIdentifier: NSRemoteShell] = [:]
+
+        var isPaused: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return paused
+        }
+
+        /// Stops the workers without counting as a cancel; a later `resume`
+        /// makes the same job run again.
+        func pause() {
+            lock.lock()
+            paused = true
+            lock.unlock()
+            stop()
+        }
+
+        func reset() {
+            lock.lock()
+            going = true
+            paused = false
+            lock.unlock()
+        }
 
         var value: Bool {
             lock.lock()
@@ -640,6 +692,72 @@ public final class TransferJob: ObservableObject, Identifiable {
                     let (shell, error) = open(to, useSudo: useSudoTo, sudoPassword: sudoPasswordTo)
                     defer { close(shell) }
                     guard let shell else { return continuation.resume(returning: error) }
+                    // Uploads a single regular file through a hidden ".tamio-part" sibling and renames it
+                    // into place only when every byte is there. A part left by a pause, a cancel or a
+                    // dropped connection is continued from its size instead of starting over.
+                    func uploadRegularFile(source: String, destination: String, name: String, target: String, shell: NSRemoteShell, machineID: UUID) -> String? {
+                        let attrs = try? FileManager.default.attributesOfItem(atPath: source)
+                        let localSize = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+                        guard localSize > 0 else {
+                            if !shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: name, onProgress: progress, withContinuationHandler: { flag.value }) {
+                                return flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\(name) could not be uploaded.")) : nil
+                            }
+                            return nil
+                        }
+                        let modified = (attrs?[.modificationDate] as? Date)?.timeIntervalSince1970
+                        let partName = UploadResume.partName(for: name)
+                        let partPath = (destination as NSString).appendingPathComponent(partName)
+                        let record = UploadResumeStore.shared.record(machineID: machineID, localPath: source, remoteDirectory: destination, remoteName: name)
+                        let partInfo = shell.requestFileInfo(at: partPath)
+                        var partSize: Int64?
+                        if let partInfo, !partInfo.isDirectory { partSize = partInfo.size?.int64Value }
+                        let decision = UploadResume.decide(record: record, localSize: localSize, localModificationTime: modified, remotePartSize: partSize)
+                        let priorMode = UInt((shell.requestFileInfo(at: target)?.permissions ?? 0) & 0o7777)
+    
+                        var failure: String?
+                        if decision == .fresh {
+                            if partInfo != nil {
+                                _ = shell.requestDelete(forFileAndWait: partPath, withProgressBlock: { _ in }, withContinuationHandler: { true })
+                            }
+                            UploadResumeStore.shared.save(UploadResumeRecord(machineID: machineID, localPath: source, localSize: localSize, localModificationTime: modified, remoteDirectory: destination, remoteName: name, partName: partName))
+                            if !shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: partName, onProgress: progress, withContinuationHandler: { flag.value }) {
+                                failure = flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\(name) could not be uploaded.")) : nil
+                            }
+                        } else if case let .resume(offset) = decision, offset < localSize {
+                            if let remainder = UploadResume.makeRemainder(of: source, from: offset) {
+                                defer { try? FileManager.default.removeItem(at: remainder) }
+                                let restName = ".tamio-rest-\(UUID().uuidString.prefix(8))"
+                                let restPath = (destination as NSString).appendingPathComponent(restName)
+                                if shell.requestUpload(forFileAndWait: remainder.path, toDirectory: destination, named: restName, onProgress: progress, withContinuationHandler: { flag.value }) {
+                                    let merge = "cat \(ShellQuote.single(restPath)) >> \(ShellQuote.single(partPath)) && rm -f \(ShellQuote.single(restPath))"
+                                    let merged = RemoteCommandRunner.run(shell, command: merge, timeout: 300)
+                                    if merged.exitCode != 0 {
+                                        _ = shell.requestDelete(forFileAndWait: restPath, withProgressBlock: { _ in }, withContinuationHandler: { true })
+                                        failure = merged.trimmedOutput.isEmpty ? String(localized: "\(name) could not be continued on the server.") : merged.trimmedOutput
+                                    }
+                                } else {
+                                    failure = flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\(name) could not be uploaded.")) : nil
+                                }
+                            } else {
+                                failure = String(localized: "\(name) could not be read.")
+                            }
+                        }
+    
+                        if failure != nil { return failure }
+                        if !flag.value { return nil }
+    
+                        let uploadedSize = shell.requestFileInfo(at: partPath)?.size?.int64Value
+                        if let uploadedSize, uploadedSize != localSize {
+                            return String(localized: "\(name) was only partly uploaded.")
+                        }
+                        if priorMode != 0 { _ = shell.requestSetPermissionsAndWait(priorMode, atPath: partPath) }
+                        if !shell.requestRenameFileAndWait(partPath, withNewPath: target) {
+                            let reason = shell.getLastFileTransferError() ?? String(localized: "\(name) could not be moved into place.")
+                            return flag.value ? reason : nil
+                        }
+                        UploadResumeStore.shared.remove(machineID: machineID, localPath: source, remoteDirectory: destination, remoteName: name)
+                        return nil
+                    }
                     var existing = TransferPlacement.remoteNames(in: destination, on: shell)
                     for source in sources where flag.value {
                         var isDirectory: ObjCBool = false
@@ -649,28 +767,12 @@ public final class TransferJob: ObservableObject, Identifiable {
                         if place.clearing, !TransferPlacement.removeRemote(target, on: shell) {
                             return continuation.resume(returning: String(localized: "\(place.name) could not be replaced."))
                         }
-                        if !isDirectory.boolValue, collision == .replace, !place.clearing, let prior = shell.requestFileInfo(at: target), !prior.isDirectory {
-                            // Stage to a sibling temporary file and atomically rename into place so an interrupted
-                            // upload never corrupts the previous remote file.
-                            let tempName = ".tamio-tmp-\(UUID().uuidString.prefix(12))"
-                            let tempRemote = (destination as NSString).appendingPathComponent(tempName)
-                            guard shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: tempName, onProgress: progress, withContinuationHandler: { flag.value }) else {
-                                _ = shell.requestDelete(forFileAndWait: tempRemote, withProgressBlock: { _ in }, withContinuationHandler: { true })
+                        if isDirectory.boolValue {
+                            if !shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: place.name, onProgress: progress, withContinuationHandler: { flag.value }) {
                                 return continuation.resume(returning: flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\((source as NSString).lastPathComponent) could not be uploaded.")) : nil)
                             }
-                            let priorMode = UInt(prior.permissions & 0o7777)
-                            if priorMode != 0 { _ = shell.requestSetPermissionsAndWait(priorMode, atPath: tempRemote) }
-                            if !shell.requestRenameFileAndWait(tempRemote, withNewPath: target) {
-                                _ = shell.requestDelete(forFileAndWait: tempRemote, withProgressBlock: { _ in }, withContinuationHandler: { true })
-                                if !shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: place.name, onProgress: progress, withContinuationHandler: { flag.value }) {
-                                    return continuation.resume(returning: flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\((source as NSString).lastPathComponent) could not be uploaded.")) : nil)
-                                }
-                                if priorMode != 0 { _ = shell.requestSetPermissionsAndWait(priorMode, atPath: target) }
-                            }
-                            continue
-                        }
-                        if !shell.requestUpload(forFileAndWait: source, toDirectory: destination, named: place.name, onProgress: progress, withContinuationHandler: { flag.value }) {
-                            return continuation.resume(returning: flag.value ? (shell.getLastFileTransferError() ?? String(localized: "\((source as NSString).lastPathComponent) could not be uploaded.")) : nil)
+                        } else if let uploadError = uploadRegularFile(source: source, destination: destination, name: place.name, target: target, shell: shell, machineID: to.0.id) {
+                            return continuation.resume(returning: uploadError)
                         }
                     }
                     continuation.resume(returning: nil)
@@ -758,7 +860,9 @@ public final class TransferJob: ObservableObject, Identifiable {
         }
         bytesPerSecond = 0
         finishedFiles = sources.count
-        if !continueFlag.value {
+        if continueFlag.isPaused {
+            state = .paused
+        } else if !continueFlag.value {
             state = .cancelled
         } else if let failure {
             error = failure

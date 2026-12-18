@@ -62,3 +62,17 @@
 | iOS 监控扩展卡片（温度与频率图表、在线用户、SMART、硬件） | `Application/TamioMobile/TamioMobile/Interface/Monitor/MonitorExtendedSections.swift` |
 | iOS 阈值告警配置、banner 与总览告警卡 | `Application/TamioMobile/TamioMobile/Interface/Monitor/MonitorAlertsView.swift`、`MonitorView.swift`、`MobileHomeOverviewDashboard.swift` |
 | 阶段二审查 P2：`opsWithShell` 单一总超时、nft 空规则集 `.rules([])` | `Application/TamioMobile/.../ServerTools/OpsSupport.swift`、`Foundation/TamioModule/.../Firewall/FirewallController.swift` |
+
+## 第四阶段：SFTP 文件管理增强
+
+| 功能 | 位置 |
+|---|---|
+| 传输暂停 / 恢复与上传断点续传（`.tamio-part` + `UploadResume` 决策 + 账本） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/UploadResume.swift`、`TransferQueue.swift` |
+| 远程搜索（`RemoteFileSearch` 通配匹配 + `find` 命令构造/解析） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteFileSearch.swift` |
+| 远程收藏夹（按服务器持久化 `RemoteFavoritesStore`） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteFavorites.swift` |
+| 权限与所有者（`RemoteFilePermissions`、`RemoteFileAttributeCommands`、`RemoteBrowser.setPermissions/changeOwner`） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteFilePermissions.swift`、`FileBrowser.swift` |
+| 远程压缩 / 解压（zip / tar.gz / tar.bz2 / tar.xz） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteArchive.swift` |
+| 富媒体 / Markdown 预览（`RemotePreviewKind`、`downloadForPreview`、`RemoteFilePreviewView`） | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/{RemoteArchive.swift,FileTransferContext+Preview.swift}`、`Application/TamioMobile/.../FileTransfer/RemoteFilePreviewView.swift` |
+| 在线编辑：保存前 `.bak` 备份、查找替换 `TextFindReplace` | `FileTransferContext+Editing.swift`、`TextFindReplace.swift`、`RemoteFileEditorView.swift` |
+| iOS 分享 / 拖拽 / 权限与压缩界面 | `Application/TamioMobile/.../FileTransfer/{RemoteFileToolsView.swift,FileTransferView.swift}` |
+| 统一命令退出码 `RemoteCommandExit` / `RemoteCommandRunner` | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteCommandExit.swift` |

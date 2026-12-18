@@ -34,6 +34,7 @@
 		4A5EAFA56B1FA0F1E6A4F23B /* EULA in Resources */ = {isa = PBXBuildFile; fileRef = 17422EF7A536531F729316F0 /* EULA */; };
 		525193105F02282CA20A5FAC /* Keychain in Frameworks */ = {isa = PBXBuildFile; productRef = 5E2D3161DA2CE68EC13944D1 /* Keychain */; };
 		52F0AE4A215AFE795AC11C4B /* TamioEditor in Frameworks */ = {isa = PBXBuildFile; productRef = D0386B9EADA560E42377058B /* TamioEditor */; };
+		55302EC9FA67121688FE4066 /* RemoteFileToolsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4692D5168D61D9C1FEA52B6D /* RemoteFileToolsView.swift */; };
 		5894577045DBDA04D7F4CA1A /* SyncedSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111AB15CD85F7C4049F4DD6B /* SyncedSettings.swift */; };
 		5ABC620DC4DB29867B27B934 /* Util.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2AB4A3856F88507F341E5BE /* Util.swift */; };
 		5C65DF59D87A2BFDA5BCC1D4 /* TamioTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = 1AC88C642DBA287EED9FDBF8 /* TamioTerminal */; };
@@ -99,6 +100,7 @@
 		ED31C299F0999CA923063399 /* FilePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CE74EA8DF18B0981E2B4A18 /* FilePicker.swift */; };
 		EE3EA1359F0CAC866C1E9846 /* CronView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39560BFE8FA24EB427F22F0D /* CronView.swift */; };
 		F0824942A492B156061D8F43 /* ProcessesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4212A23435F7804CD2A6637B /* ProcessesView.swift */; };
+		F12FE45CC63B1EE1A9069CA9 /* RemoteFilePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB915C69D519104AEEE2B309 /* RemoteFilePreviewView.swift */; };
 		F2DC9ADD464C60FC448CD314 /* PickMachineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65075A1779401EEEF376382D /* PickMachineView.swift */; };
 		F3C38571FFF212D29904E756 /* SnippetExecuteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D13A01158679F48CE0129B /* SnippetExecuteView.swift */; };
 		FA5A1A8E8F08D0518F087410 /* MobileHomeOverviewDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB2E285CBBF9CC0C3000C39 /* MobileHomeOverviewDashboard.swift */; };
@@ -163,6 +165,7 @@
 		4212A23435F7804CD2A6637B /* ProcessesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessesView.swift; sourceTree = "<group>"; };
 		45762E74B695C2F52867420B /* SymbolPicker */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SymbolPicker; path = ../../Foundation/SymbolPicker; sourceTree = SOURCE_ROOT; };
 		46432AC20FA196DC2ADE8721 /* FileTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileTransferView.swift; sourceTree = "<group>"; };
+		4692D5168D61D9C1FEA52B6D /* RemoteFileToolsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFileToolsView.swift; sourceTree = "<group>"; };
 		4D14EAFB815940E54499D0A1 /* TamioMobileWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TamioMobileWidgets.swift; sourceTree = "<group>"; };
 		4DE6806A829E6F28EF6C393D /* View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = View.swift; sourceTree = "<group>"; };
 		4EA1A4FBE5847D39FDD7F690 /* AssistantKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = AssistantKit; path = ../../Packages/AssistantKit; sourceTree = SOURCE_ROOT; };
@@ -211,6 +214,7 @@
 		BBB5128FFF04D41BA4127D90 /* TamioMobile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TamioMobile.entitlements; sourceTree = "<group>"; };
 		C00036F09BA97EE1B0B11AEE /* BackupTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupTransferView.swift; sourceTree = "<group>"; };
 		C33BBA3AA7B81EEB3459864B /* PortForwardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortForwardView.swift; sourceTree = "<group>"; };
+		CB915C69D519104AEEE2B309 /* RemoteFilePreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteFilePreviewView.swift; sourceTree = "<group>"; };
 		CD7823A9F4D8659C2FF12A18 /* ServerDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerDetailView.swift; sourceTree = "<group>"; };
 		D62132759EDA9D53C8FD2D8A /* LicenseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicenseView.swift; sourceTree = "<group>"; };
 		D79B009B920FF2AFC122AEE7 /* Keychain */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Keychain; path = ../../Foundation/Keychain; sourceTree = SOURCE_ROOT; };
@@ -266,6 +270,8 @@
 			children = (
 				46432AC20FA196DC2ADE8721 /* FileTransferView.swift */,
 				74CC753C58839D6AB0F22D3B /* RemoteFileEditorView.swift */,
+				CB915C69D519104AEEE2B309 /* RemoteFilePreviewView.swift */,
+				4692D5168D61D9C1FEA52B6D /* RemoteFileToolsView.swift */,
 			);
 			path = FileTransfer;
 			sourceTree = "<group>";
@@ -793,6 +799,8 @@
 				93CE883F33F50443E8608047 /* PresentError.swift in Sources */,
 				F0824942A492B156061D8F43 /* ProcessesView.swift in Sources */,
 				C4CC95BE14F45B04F2B9B483 /* RemoteFileEditorView.swift in Sources */,
+				F12FE45CC63B1EE1A9069CA9 /* RemoteFilePreviewView.swift in Sources */,
+				55302EC9FA67121688FE4066 /* RemoteFileToolsView.swift in Sources */,
 				842E732BF7B57279E90B1990 /* ServerChartsView.swift in Sources */,
 				98F5CAD201971FBBE929F623 /* ServerDetailView.swift in Sources */,
 				73F3BBBCCFD503AB7BD176E5 /* ServerToolsView.swift in Sources */,

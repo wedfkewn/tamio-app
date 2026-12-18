@@ -139,7 +139,8 @@ public extension FileTransferContext {
         _ text: String,
         to remotePath: String,
         expected: RemoteTextDocument? = nil,
-        force: Bool = false
+        force: Bool = false,
+        backup: Bool = false
     ) async throws -> RemoteTextDocument {
         if let connectError = await ensureConnected() {
             throw RemoteTextFileError.transfer(connectError)
@@ -195,6 +196,21 @@ public extension FileTransferContext {
         }
 
         let targetPermissions = currentInfo.permissions ?? expected?.permissions
+
+        // 1b. Optionally keep a copy of the remote file as "<path>.bak" before
+        // the new contents replace it. A failed backup stops the save.
+        if backup, currentInfo.exists {
+            let command = RemoteFileAttributeCommands.backup(path: remotePath)
+            let outcome: RemoteCommandOutput = await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    continuation.resume(returning: RemoteCommandRunner.run(shell, command: command, timeout: 30))
+                }
+            }
+            guard outcome.succeeded else {
+                let detail = outcome.trimmedOutput
+                throw RemoteTextFileError.transfer(detail.isEmpty ? String(localized: "Couldn't create the backup of \(remotePath).") : detail)
+            }
+        }
 
         // 2. Stage to a sibling temporary file, preserve permissions, then atomically rename into place.
         let tempName = ".tamio-tmp-\(UUID().uuidString.prefix(12))"
