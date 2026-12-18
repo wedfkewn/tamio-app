@@ -100,9 +100,7 @@ final class MonitorHistoryStoreTests: XCTestCase {
 
     func testDecodingAFileFromAnOlderBuildKeepsWhatItHas() throws {
         let json = #"{"timestamps":[100],"cpu":[12.5],"memory":[50]}"#
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        let history = try decoder.decode(MonitorHistory.self, from: Data(json.utf8))
+        let history = try JSONDecoder().decode(MonitorHistory.self, from: Data(json.utf8))
         XCTAssertEqual(history.timestamps.count, 1)
         XCTAssertEqual(history.cpu.first, 12.5)
         XCTAssertTrue(history.cpuTemperature.isEmpty)

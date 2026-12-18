@@ -35,9 +35,10 @@ public final class MonitorHistoryStore: @unchecked Sendable {
     public func load(for machineID: UUID) -> MonitorHistory {
         let url = fileURL(for: machineID)
         guard let data = try? Data(contentsOf: url) else { return MonitorHistory() }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .secondsSince1970
-        guard var history = try? decoder.decode(MonitorHistory.self, from: data) else { return MonitorHistory() }
+        // The default Date coding (timeIntervalSinceReferenceDate as a
+        // Double) round-trips the sub-second precision the charts use;
+        // whole-second strategies would make every reloaded point differ.
+        guard var history = try? JSONDecoder().decode(MonitorHistory.self, from: data) else { return MonitorHistory() }
         history.prune(olderThan: Date().addingTimeInterval(-MonitorHistory.retention))
         return history
     }
@@ -48,9 +49,7 @@ public final class MonitorHistoryStore: @unchecked Sendable {
         let url = fileURL(for: machineID)
         let snapshot = history
         queue.async {
-            let encoder = JSONEncoder()
-            encoder.dateEncodingStrategy = .secondsSince1970
-            guard let data = try? encoder.encode(snapshot) else { return }
+            guard let data = try? JSONEncoder().encode(snapshot) else { return }
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)
         }
