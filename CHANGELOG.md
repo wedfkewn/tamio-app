@@ -13,6 +13,8 @@ the user. To release, rename that heading to the version and date
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-18
+
 ### Fixed
 - **Fixed a crash when the last reference to a terminal session was released on an SSH worker thread.** The session now hands its main-actor presentation back to the main actor before releasing it, so Ghostty's surface teardown never runs off the main thread.
 
