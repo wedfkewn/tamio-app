@@ -14,7 +14,8 @@ public extension NSRemoteShell {
     /// to connect and surfaces through the usual error path.
     @discardableResult
     static func configured(for machine: RDMachine, timeout: NSNumber) -> NSRemoteShell {
-        configured(host: machine.remoteAddress, port: machine.remotePort, timeout: timeout)
+        let target = MachineEndpointResolver.dialTarget(for: machine)
+        return configured(host: target.host, port: target.port, timeout: timeout)
             .setupProxyCommand(machine.proxyCommand)
     }
 
@@ -36,7 +37,8 @@ public extension NSRemoteShell {
     /// Applies the machine's connection parameters to an existing shell.
     @discardableResult
     func applyConnection(for machine: RDMachine, timeout: NSNumber) -> NSRemoteShell {
-        applyConnection(host: machine.remoteAddress, port: machine.remotePort, timeout: timeout)
+        let target = MachineEndpointResolver.dialTarget(for: machine)
+        return applyConnection(host: target.host, port: target.port, timeout: timeout)
             .setupProxyCommand(machine.proxyCommand)
     }
 
