@@ -39,11 +39,19 @@ public enum ContainerParser {
         for raw in output.split(whereSeparator: \.isNewline) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty else { continue }
+            // A real table row starts with the container ID; its text is data.
+            let first = String(line.prefix(while: { $0 != "\t" && $0 != " " }))
+            if isContainerID(first) { continue }
             let lower = line.lowercased()
-            for marker in errorMarkers where lower.hasPrefix(marker) { return line }
+            if errorMarkers.contains(where: { lower.hasPrefix($0) }) { return line }
+            if anywhereMarkers.contains(where: { lower.contains($0) }) { return line }
         }
         return nil
     }
+
+    /// "bash: docker: command not found" and friends: the phrase is not at
+    /// the start of the line.
+    private static let anywhereMarkers = ["command not found", "permission denied", "operation not permitted"]
 
     private static let errorMarkers = [
         "error response from daemon",
