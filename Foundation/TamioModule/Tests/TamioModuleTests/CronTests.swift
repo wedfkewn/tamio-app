@@ -239,9 +239,14 @@ final class CronTests: XCTestCase {
     // MARK: - Parsers
 
     func testCrontabReadAnswers() {
-        XCTAssertEqual(CronParser.parseCrontabRead("crontab-none\n"), .none)
-        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content\n0 3 * * * /bin/x"), .content("0 3 * * * /bin/x"))
-        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content"), .content(""))
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-none cksum:4294967295\n"), .none(checksum: "4294967295"))
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content cksum:123456\n0 3 * * * /bin/x"), .content("0 3 * * * /bin/x", checksum: "123456"))
+        // Content and checksum arrive in one answer; a missing checksum is nil, not guessed.
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-none\n"), .none(checksum: nil))
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content\n0 3 * * * /bin/x"), .content("0 3 * * * /bin/x", checksum: nil))
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content"), .content("", checksum: nil))
+        // A broken or forged checksum field is dropped, never trusted.
+        XCTAssertEqual(CronParser.parseCrontabRead("crontab-content cksum:12;rm\nx"), .content("x", checksum: nil))
         XCTAssertEqual(CronParser.parseCrontabRead("crontab-error\ncrontab: permission denied"), .failed("crontab: permission denied"))
         // An empty answer is a failure, never "no crontab": an empty document
         // saved back would wipe the real crontab.
@@ -266,6 +271,12 @@ final class CronTests: XCTestCase {
         XCTAssertTrue(command.contains("crontab \"$tmp\""), "crontab installs the whole file atomically")
         XCTAssertTrue(command.contains("echo cron-ok"))
         XCTAssertTrue(command.contains("echo cron-error"))
+        // The read command carries the checksum of what it printed, and the
+        // write compares against that same number in one round trip.
+        XCTAssertTrue(CronCommands.readCrontab.contains("crontab-content cksum:%s"))
+        XCTAssertTrue(CronCommands.readCrontab.contains("crontab-none cksum:%s"))
+        XCTAssertTrue(command.contains("cur=$(LC_ALL=C crontab -l 2>/dev/null)"))
+        XCTAssertTrue(command.contains("printf '%s' \"$cur\" | cksum"))
         XCTAssertTrue(command.contains("rm -f \"$tmp\""), "the temporary file is removed on every path")
 
         // A quote in a command cannot leave the single-quoted word.

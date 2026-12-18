@@ -11,8 +11,8 @@ import Foundation
 /// failure message. A failure is never turned into an empty crontab (which
 /// a later save would then install over the real one).
 public enum CrontabRead: Equatable, Sendable {
-    case content(String)
-    case none
+    case content(String, checksum: String?)
+    case none(checksum: String?)
     case failed(String)
 }
 
@@ -39,11 +39,11 @@ public enum CronParser {
     // MARK: - crontab -l
 
     public static func parseCrontabRead(_ output: String) -> CrontabRead {
-        if output.hasPrefix("crontab-none") { return .none }
+        let header = firstLine(output)
+        if output.hasPrefix("crontab-none") { return .none(checksum: checksum(inHeader: header)) }
         if output.hasPrefix("crontab-content") {
-            let rest = output.dropFirst("crontab-content".count)
-            let text = rest.hasPrefix("\n") ? String(rest.dropFirst()) : String(rest)
-            return .content(text)
+            let body = body(afterHeaderOf: output)
+            return .content(body, checksum: checksum(inHeader: header))
         }
         if output.hasPrefix("crontab-error") {
             let rest = output.dropFirst("crontab-error".count)
@@ -52,6 +52,26 @@ public enum CronParser {
         }
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
         return .failed(trimmed.isEmpty ? "no answer from crontab" : trimmed)
+    }
+
+    private static func firstLine(_ text: String) -> String {
+        if let newline = text.firstIndex(of: "\n") { return String(text[text.startIndex ..< newline]) }
+        return text
+    }
+
+    /// Everything after the header line ("crontab-content cksum:1\n<text>").
+    private static func body(afterHeaderOf text: String) -> String {
+        guard let newline = text.firstIndex(of: "\n") else { return "" }
+        return String(text[text.index(after: newline)...])
+    }
+
+    /// The checksum travels in the same answer as the text it belongs to.
+    private static func checksum(inHeader header: String) -> String? {
+        for token in header.split(separator: " ") where token.hasPrefix("cksum:") {
+            let value = String(token.dropFirst("cksum:".count))
+            return CronCommands.isValidChecksum(value) ? value : nil
+        }
+        return nil
     }
 
     // MARK: - crontab <file>

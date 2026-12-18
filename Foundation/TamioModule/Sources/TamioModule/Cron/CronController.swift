@@ -50,16 +50,16 @@ public final class CronController {
     // MARK: - crontab
 
     /// nil when the crontab could not be read (no shell, or crontab refused):
-    /// the view must not offer to edit what it could not read.
+    /// the view must not offer to edit what it could not read. Content and
+    /// checksum come from one answer, so a save compares against exactly
+    /// what was shown.
     public func crontab() -> CrontabSnapshot? {
         guard reachable else { return nil }
         switch CronParser.parseCrontabRead(run(CronCommands.readCrontab, timeout: 15)) {
-        case let .content(text):
-            let rawChecksum = run(CronCommands.crontabChecksum, timeout: 15).trimmingCharacters(in: .whitespacesAndNewlines)
-            return CrontabSnapshot(document: CrontabDocument(text: text), checksum: CronCommands.isValidChecksum(rawChecksum) ? rawChecksum : nil)
-        case .none:
-            let rawChecksum = run(CronCommands.crontabChecksum, timeout: 15).trimmingCharacters(in: .whitespacesAndNewlines)
-            return CrontabSnapshot(document: CrontabDocument(), checksum: CronCommands.isValidChecksum(rawChecksum) ? rawChecksum : nil)
+        case let .content(text, checksum):
+            return CrontabSnapshot(document: CrontabDocument(text: text), checksum: checksum)
+        case let .none(checksum):
+            return CrontabSnapshot(document: CrontabDocument(), checksum: checksum)
         case .failed:
             return nil
         }
