@@ -125,6 +125,8 @@ private struct InspectorOverview: View {
     @ObservedObject var session: MonitorSession
     let machine: RDMachine.ID
     @EnvironmentObject private var store: TamioStore
+    /// How long the last terminal connection to this server took to sign in.
+    @ObservedObject private var latency = ConnectionLatencyStore.shared
 
     var body: some View {
         let status = session.status
@@ -141,6 +143,13 @@ private struct InspectorOverview: View {
                         Text("· \(String(localized: "up \(RXFormat.duration(status.system.uptimeSec))"))")
                             .font(.rxHelp)
                             .foregroundStyle(.rxInkSecondary)
+                    }
+                    if let sample = latency.latest(for: machine) {
+                        Text("· \(Int(sample.milliseconds.rounded())) ms")
+                            .font(.rxHelp)
+                            .foregroundStyle(.rxInkSecondary)
+                            .monospacedDigit()
+                            .help(String(localized: "Time the last terminal connection took to connect and sign in"))
                     }
                 }
             }
