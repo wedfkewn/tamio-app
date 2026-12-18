@@ -34,6 +34,12 @@ final class ProcessListTests: XCTestCase {
         XCTAssertFalse(nginx.isZombie)
     }
 
+    func testPSRunsInTheCLocale() {
+        // A comma decimal separator or a translated weekday would break the parse.
+        XCTAssertTrue(ProcessListParser.listCommand.contains("LC_ALL=C ps"))
+        XCTAssertTrue(ProcessCommands.kill(pid: 42, signal: .term, expectingStart: nil)?.contains("LC_ALL=C ps -o lstart=") ?? false)
+    }
+
     func testDarwinEtimeRowsStillParse() {
         // BSD ps has no `etimes`; the fallback asks for `etime` ("[[dd-]hh:]mm:ss").
         let line = "  4242  1 kk  0.0  0.1  1234 2-03:15:07 Ss Sun Dec 16 05:00:00 2026 /usr/bin/thing --flag"

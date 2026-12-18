@@ -149,7 +149,7 @@ final class SystemdTests: XCTestCase {
         let controller = SystemdController(shell: NSRemoteShell())
         XCTAssertEqual(controller.availability(), .unknown)
         XCTAssertTrue(controller.units().isEmpty)
-        XCTAssertTrue(controller.journal(unit: "ssh.service").isEmpty)
+        XCTAssertNil(controller.journal(unit: "ssh.service"), "an unanswered journal is unknown, not empty")
         XCTAssertNil(controller.start("ssh.service"))
         XCTAssertNil(controller.status("ssh.service"))
     }

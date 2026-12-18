@@ -63,8 +63,10 @@ public struct ServerProcess: Identifiable, Equatable, Sendable {
 public enum ProcessListParser {
     /// Linux first (`etimes` in seconds, `args`); BSD/macOS `ps` does not know
     /// `etimes`, so the fallback asks for `etime` and `command` instead.
+    /// `LC_ALL=C` keeps the decimal point and `lstart` in the C locale, so a
+    /// server whose users read "1,5" or a translated weekday still parses.
     public static let listCommand =
-        "ps -eo pid=,ppid=,user=,pcpu=,pmem=,rss=,etimes=,stat=,lstart=,args= 2>/dev/null || ps -axo pid=,ppid=,user=,%cpu=,%mem=,rss=,etime=,stat=,lstart=,command="
+        "LC_ALL=C ps -eo pid=,ppid=,user=,pcpu=,pmem=,rss=,etimes=,stat=,lstart=,args= 2>/dev/null || LC_ALL=C ps -axo pid=,ppid=,user=,%cpu=,%mem=,rss=,etime=,stat=,lstart=,command="
 
     private static let headFields = 8 // pid ppid user %cpu %mem rss etimes stat
     private static let startFields = 5 // lstart: "Mon Dec 1 10:00:00 2026"

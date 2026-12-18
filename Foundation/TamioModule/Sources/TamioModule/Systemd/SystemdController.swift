@@ -73,13 +73,15 @@ public final class SystemdController {
         return run(command, timeout: 15)
     }
 
+    /// nil when the shell is not there or the unit name is not a unit name
+    /// (unknown); an empty array means the journal answered with nothing.
     public func journal(
         unit name: String,
         lines: Int = 200,
         minimumPriority: JournalPriority? = nil,
         since: String? = nil,
         grep: String? = nil
-    ) -> [JournalEntry] {
+    ) -> [JournalEntry]? {
         guard reachable,
               let command = SystemdCommands.journal(
                   unit: name,
@@ -88,7 +90,7 @@ public final class SystemdController {
                   since: since,
                   grep: grep
               )
-        else { return [] }
+        else { return nil }
         return SystemdParser.parseJournalJSON(run(command, timeout: 30))
     }
 

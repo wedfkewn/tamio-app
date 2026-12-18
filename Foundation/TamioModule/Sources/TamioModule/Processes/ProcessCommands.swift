@@ -58,7 +58,7 @@ public enum ProcessCommands {
         guard pid > 1 else { return nil }
         var lines: [String] = [
             "pid=\(pid)",
-            "have=$(ps -o lstart= -p \"$pid\" 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')",
+            "have=$(LC_ALL=C ps -o lstart= -p \"$pid\" 2>/dev/null | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//')",
             "if [ -z \"$have\" ]; then echo \(goneMarker)",
         ]
         if let want = normalizeStart(expectingStart), isValidStartTag(want) {
