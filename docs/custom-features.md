@@ -90,3 +90,18 @@
 | 本机网络信息、远程接口 / 路由解析、远程 Ping / Traceroute 命令校验与转义 | `Networking/{LocalNetworkInfo,RemoteNetworkInfo,NetworkProbeCommands}.swift` |
 | iOS Network Tools / Tailscale 页面与服务器菜单入口、Other Addresses 编辑 | `Application/TamioMobile/.../ServerTools/{NetworkToolsView,TailscaleView,ServerToolsView}.swift`、`ServersView.swift` |
 | Mosh 评估（不引入） | `docs/upgrade/phase-5-mosh-eval.md` |
+
+## 第六阶段：Apple 原生体验
+
+| 功能 | 位置 |
+|---|---|
+| `TamioNative` 共享纯逻辑包（Deep Link / Widget 快照 / Spotlight 记录 / Live Activity 状态模型）+ 15 个单测 | `Foundation/TamioNative/` |
+| WidgetKit 服务器状态小组件（small / medium / 锁屏） + App Group 脱敏快照 + `WidgetSnapshotPublisher` | `TamioMobileWidgets/TamioServerStatusWidget.swift`、`TamioMobile/Application/WidgetSnapshotPublisher.swift`、`TamioMobile.entitlements`、`TamioMobileWidgets.entitlements` |
+| ActivityKit：传输进度 / 批量命令 / 运维任务三套 Live Activity 与共享 attributes | `TamioMobile/SharedActivity/Tamio{Transfer,Batch,Ops}Attributes.swift`、`TamioMobileWidgets/TamioActivityWidgets.swift`、`TamioMobile/Application/NativeActivityCenters.swift` |
+| App Intents 补全：Run Favorite Snippet / Get Server Status / Open Remote Directory（+ App Shortcuts 短语） | `TamioMobile/Application/TamioShortcuts.swift` |
+| Deep Link 路由 `TamioDeepLink`（server detail / terminal / files?path / session / assistant）与 `TamioMobileApp` 接入、`ServerActions.openDetail/openFiles` | `Foundation/TamioNative/Sources/TamioNative/TamioDeepLink.swift`、`TamioMobileApp.swift`、`ServersView.swift` |
+| Spotlight 主机索引 `HostSpotlightIndexer` + `SpotlightHostRecord` + 点击跳转 | `TamioMobile/Application/HostSpotlightIndexer.swift`、`Foundation/TamioNative/Sources/TamioNative/SpotlightHostRecord.swift` |
+| iOS 本地通知 `NativeNotificationCenter` + `TransferQueue.onJobEnded` | `TamioMobile/Application/NativeNotificationCenter.swift`、`TamioModule/FileTransfer/TransferQueue.swift` |
+| iPad 多窗口（`UIApplicationSupportsMultipleScenes` 已开，manifest 核对） | `Application/TamioMobile/project.yml` |
+| 阶段五审查 P2 修复（延迟监控 token、onDisappear 停止、诊断统一 dialTarget + Target 行、NSLocalNetworkUsageDescription） | `Networking/LatencyMonitorCenter.swift`、`NetworkToolsView.swift`、`SSHConnectionDiagnostics.swift`、`project.yml` |
+| Handoff 评估（不接入） / 终版文档 | `docs/upgrade/phase-6-handoff-eval.md`、`phase-6-plan.md`、`feature-matrix.md`、`architecture.md`、`known-limitations.md` |
