@@ -15,6 +15,9 @@ import NSRemoteShell
 
 public enum FirewallRulesRead: Equatable, Sendable {
     case rules([FirewallRule])
+    /// The engine is installed but switched off (ufw "Status: inactive",
+    /// firewalld not running): not an error and not "no rules".
+    case inactive
     case noPermission
     case failed(String)
 }
@@ -57,17 +60,11 @@ public final class FirewallController {
         if FirewallParser.permissionDenied(in: output) { return .noPermission }
         let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return .failed("no answer") }
-        let parsed = FirewallParser.parseRules(kind, output)
-        if parsed.isEmpty {
-            // ufw says "Status: inactive" in plain words; that is an empty
-            // table, not a failure. Anything else that parsed to nothing is.
-            let lower = trimmed.lowercased()
-            if lower.contains("status: inactive") || lower.contains("no rules") || lower.hasSuffix("policy accept;") || lower.contains("chain input") {
-                return .rules([])
-            }
-            return .failed(trimmed.split(whereSeparator: \.isNewline).first.map(String.init) ?? trimmed)
+        switch FirewallParser.parseRuleState(kind, output) {
+        case let .rules(rules): return .rules(rules)
+        case .inactive: return .inactive
+        case let .unrecognised(line): return .failed(line)
         }
-        return .rules(parsed)
     }
 
     /// The server port of this SSH session ($SSH_CONNECTION), nil when the

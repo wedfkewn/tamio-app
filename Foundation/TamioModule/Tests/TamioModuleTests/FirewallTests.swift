@@ -89,14 +89,26 @@ final class FirewallTests: XCTestCase {
         XCTAssertTrue(FirewallParser.parseUFWRules("Status: inactive\n").isEmpty)
     }
 
-    func testFirewalldRules() {
+    func testFirewalldRulesFromRealMultilineOutput() {
+        // `firewall-cmd --list-all` prints rich rules one indented line each
+        // under `rich rules:` — that is the shape a real host returns.
         let output = """
         public (active)
           target: default
+          icmp-block-inversion: no
           interfaces: eth0
+          sources:
           services: ssh dhcpv6-client
           ports: 22/tcp 80/tcp 8080-8090/tcp
-          rich rules: rule family="ipv4" source address="10.0.0.0/8" port port="8080" protocol="tcp" accept rule family="ipv4" port port="9000" protocol="udp" drop
+          protocols:
+          forward: yes
+          masquerade: no
+          forward-ports:
+          source-ports:
+          icmp-blocks:
+          rich rules:
+        	rule family="ipv4" source address="10.0.0.0/8" port port="8080" protocol="tcp" accept
+        	rule family="ipv4" port port="9000" protocol="udp" drop
         """
         let rules = FirewallParser.parseFirewalldRules(output)
         XCTAssertEqual(rules.count, 5)
@@ -106,44 +118,93 @@ final class FirewallTests: XCTestCase {
         XCTAssertEqual(rules[0].action, "allow")
         XCTAssertEqual(rules[2].id, "port:8080-8090/tcp")
         XCTAssertNil(rules[2].port, "a range is kept as a rule without a single port")
-        XCTAssertEqual(rules[3].action, "allow")
-        XCTAssertEqual(rules[3].port, 8080)
-        XCTAssertEqual(rules[3].transport, "tcp")
-        XCTAssertEqual(rules[3].source, "10.0.0.0/8")
-        XCTAssertEqual(rules[4].action, "deny")
-        XCTAssertEqual(rules[4].port, 9000)
-        XCTAssertEqual(rules[4].transport, "udp")
-        XCTAssertNil(rules[4].source)
-        XCTAssertTrue(rules[3].id.hasPrefix("rich:"))
+
+        let allow = rules[3]
+        XCTAssertEqual(allow.action, "allow")
+        XCTAssertEqual(allow.port, 8080)
+        XCTAssertEqual(allow.transport, "tcp")
+        XCTAssertEqual(allow.source, "10.0.0.0/8")
+        // The id keeps the whole `rule ...` text: that is what --remove-rich-rule wants.
+        XCTAssertEqual(allow.id, "rich:rule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"8080\" protocol=\"tcp\" accept")
+        XCTAssertEqual(allow.raw, "rule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"8080\" protocol=\"tcp\" accept")
+
+        let deny = rules[4]
+        XCTAssertEqual(deny.action, "deny")
+        XCTAssertEqual(deny.port, 9000)
+        XCTAssertEqual(deny.transport, "udp")
+        XCTAssertNil(deny.source)
+        XCTAssertEqual(deny.id, "rich:rule family=\"ipv4\" port port=\"9000\" protocol=\"udp\" drop")
     }
 
-    func testNFTablesRules() {
+    func testFirewalldRulesInlineFormAlsoReads() {
+        // An older firewalld prints the rules after the colon on one line.
+        let inline = "public (active)\n  ports: 22/tcp\n  rich rules: rule family=\"ipv4\" port port=\"3306\" protocol=\"tcp\" accept\n"
+        let rules = FirewallParser.parseFirewalldRules(inline)
+        XCTAssertEqual(rules.count, 2)
+        XCTAssertEqual(rules[1].id, "rich:rule family=\"ipv4\" port port=\"3306\" protocol=\"tcp\" accept")
+        XCTAssertEqual(rules[1].port, 3306)
+        XCTAssertEqual(rules[1].action, "allow")
+        // An empty `rich rules:` line followed by a non-rule line adds nothing.
+        XCTAssertEqual(FirewallParser.parseFirewalldRules("public (active)\n  rich rules:\n  ports: 22/tcp\n").count, 1)
+    }
+
+    func testNFTablesRulesFromAnnotatedOutput() {
+        // `nft -a list ruleset`: handles come with `-a`, the table / chain
+        // headers say where each rule lives.
         let output = """
-        table inet filter {
-        \tchain input {
-        \t\ttype filter hook input priority filter; policy accept;
-        \t\tiif "lo" accept
-        \t\ttcp dport 22 accept
-        \t\tip saddr 10.0.0.0/8 tcp dport 443 accept comment "web"
-        \t\ttcp dport 8080 accept # handle 5
-        \t\tudp dport 53 drop
-        \t}
+        table inet filter { # handle 1
+        	chain input { # handle 2
+        		type filter hook input priority filter; policy accept;
+        		iif "lo" accept
+        		tcp dport 22 accept # handle 5
+        		ip saddr 10.0.0.0/8 tcp dport 443 accept comment "web" # handle 6
+        		tcp dport 8080 accept # handle 7
+        		udp dport 53 drop # handle 8
+        	}
+        }
+        table ip nat {
+        	chain prerouting {
+        		tcp dport 2222 accept # handle 12
+        	}
         }
         """
         let rules = FirewallParser.parseNFTRules(output)
-        XCTAssertEqual(rules.count, 4)
+        XCTAssertEqual(rules.count, 5)
+        XCTAssertEqual(rules[0].id, "5", "the handle is the id to delete by")
         XCTAssertEqual(rules[0].port, 22)
         XCTAssertEqual(rules[0].transport, "tcp")
         XCTAssertEqual(rules[0].action, "allow")
-        XCTAssertEqual(rules[0].id, "line:5")
+        XCTAssertEqual(rules[0].raw, "tcp dport 22 accept", "the `# handle N` note is not display text")
+        XCTAssertEqual(rules[0].nftTarget, NFTTarget(family: "inet", table: "filter", chain: "input"))
         XCTAssertEqual(rules[1].port, 443)
         XCTAssertEqual(rules[1].source, "10.0.0.0/8")
-        XCTAssertEqual(rules[2].id, "5", "a handle, when nft printed one, is the id to delete by")
         XCTAssertEqual(rules[2].port, 8080)
         XCTAssertEqual(rules[3].port, 53)
         XCTAssertEqual(rules[3].transport, "udp")
         XCTAssertEqual(rules[3].action, "deny")
-        XCTAssertTrue(FirewallParser.parseRules(.ufw, ufwOutput).count == 6)
+        XCTAssertEqual(rules[4].nftTarget, NFTTarget(family: "ip", table: "nat", chain: "prerouting"), "the table / chain is tracked per ruleset")
+        XCTAssertEqual(rules[4].id, "12")
+
+        // A rule outside any named table/chain has no target: it can be
+        // shown but not changed.
+        let loose = FirewallParser.parseNFTRules("tcp dport 8080 accept # handle 5\n")
+        XCTAssertEqual(loose.count, 1)
+        XCTAssertNil(loose[0].nftTarget)
+        XCTAssertEqual(loose[0].id, "5")
+    }
+
+    func testRuleStateDistinguishesInactiveAndUnknown() {
+        XCTAssertEqual(FirewallParser.parseRuleState(.ufw, "Status: inactive\n"), .inactive)
+        if case let .rules(rules) = FirewallParser.parseRuleState(.ufw, ufwOutput) {
+            XCTAssertEqual(rules.count, 6)
+        } else {
+            XCTFail("an active ufw answer is a rule list")
+        }
+        XCTAssertEqual(FirewallParser.parseRuleState(.ufw, "garbage"), .unrecognised("garbage"))
+        XCTAssertEqual(FirewallParser.parseRuleState(.firewalld, "FirewallD is not running\n"), .inactive)
+        // An existing but empty nft ruleset is a rule list with no rules, not a failure.
+        XCTAssertEqual(FirewallParser.parseRuleState(.nftables, "table inet filter {\n\tchain input {\n\t}\n}\n"), .rules([]))
+        XCTAssertEqual(FirewallParser.parseRuleState(.nftables, "nft: command not found"), .unrecognised("nft: command not found"))
     }
 
     // MARK: - SSH port and addresses
@@ -201,9 +262,15 @@ final class FirewallTests: XCTestCase {
         XCTAssertTrue(rich?.contains("--add-rich-rule='rule family=\"ipv4\" source address=\"10.0.0.0/8\" port port=\"8080\" protocol=\"tcp\" accept'") ?? false)
         XCTAssertTrue(FirewallCommands.rule(.firewalld, action: .deny, port: 23)?.contains("drop") ?? false)
 
-        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .allow, port: 22), "LC_ALL=C nft add rule inet filter input tcp dport 22 accept 2>&1")
-        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .allow, port: 22, source: "10.0.0.0/8"), "LC_ALL=C nft add rule inet filter input ip saddr 10.0.0.0/8 tcp dport 22 accept 2>&1")
-        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .deny, port: 23, transport: .udp), "LC_ALL=C nft add rule inet filter input udp dport 23 drop 2>&1")
+        let target = NFTTarget(family: "inet", table: "filter", chain: "input")
+        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .allow, port: 22, target: target), "LC_ALL=C nft add rule inet filter input tcp dport 22 accept 2>&1")
+        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .allow, port: 22, source: "10.0.0.0/8", target: target), "LC_ALL=C nft add rule inet filter input ip saddr 10.0.0.0/8 tcp dport 22 accept 2>&1")
+        XCTAssertEqual(FirewallCommands.rule(.nftables, action: .deny, port: 23, transport: .udp, target: target), "LC_ALL=C nft add rule inet filter input udp dport 23 drop 2>&1")
+        // Without a known table / chain the change is disabled, never guessed.
+        XCTAssertNil(FirewallCommands.rule(.nftables, action: .allow, port: 22))
+        XCTAssertNil(FirewallCommands.rule(.nftables, action: .allow, port: 22, target: NFTTarget(family: "inet", table: "filter", chain: "input; id")))
+        XCTAssertNil(FirewallCommands.rule(.nftables, action: .allow, port: 22, target: NFTTarget(family: "inet", table: "", chain: "input")))
+        XCTAssertTrue(FirewallCommands.list(.nftables).contains("nft -a list ruleset"), "handles only come with -a")
     }
 
     func testRemoveCommandsOnlyAcceptRuleIDSTheyBuilt() {
@@ -211,17 +278,25 @@ final class FirewallTests: XCTestCase {
         XCTAssertEqual(FirewallCommands.removeRule(.ufw, rule: ufwRules[0]), "LC_ALL=C ufw --force delete 1 2>&1")
         XCTAssertNil(FirewallCommands.removeRule(.ufw, rule: FirewallRule(id: "1; rm -rf /", action: "allow")))
 
+        let firewalldOutput = "public (active)\n  ports: 22/tcp 80/tcp\n  rich rules:\n\trule family=\"ipv4\" port port=\"9000\" protocol=\"udp\" drop\n"
+        let fwdRules = FirewallParser.parseFirewalldRules(firewalldOutput)
         XCTAssertEqual(
-            FirewallCommands.removeRule(.firewalld, rule: FirewallRule(id: "port:22/tcp", action: "allow")),
+            FirewallCommands.removeRule(.firewalld, rule: fwdRules[0]),
             "LC_ALL=C firewall-cmd --permanent --remove-port=22/tcp 2>&1 && LC_ALL=C firewall-cmd --reload 2>&1"
         )
+        XCTAssertEqual(
+            FirewallCommands.removeRule(.firewalld, rule: fwdRules[2]),
+            "LC_ALL=C firewall-cmd --permanent --remove-rich-rule='rule family=\"ipv4\" port port=\"9000\" protocol=\"udp\" drop' 2>&1 && LC_ALL=C firewall-cmd --reload 2>&1",
+            "the id the parser produced goes back out with its `rule ` prefix intact"
+        )
         XCTAssertNil(FirewallCommands.removeRule(.firewalld, rule: FirewallRule(id: "port:22/tcp; id", action: "allow")))
-        XCTAssertTrue(FirewallCommands.removeRule(.firewalld, rule: FirewallRule(id: "rich:rule family=\"ipv4\" port port=\"9000\" protocol=\"udp\" drop", action: "deny"))?.contains("--remove-rich-rule=") ?? false)
 
-        let nftRules = FirewallParser.parseNFTRules("tcp dport 8080 accept # handle 5\n")
+        let nftRules = FirewallParser.parseNFTRules("table inet filter {\n\tchain input {\n\t\ttcp dport 8080 accept # handle 5\n\t}\n}\n")
         XCTAssertEqual(FirewallCommands.removeRule(.nftables, rule: nftRules[0]), "LC_ALL=C nft delete rule inet filter input handle 5 2>&1")
-        XCTAssertNil(FirewallCommands.removeRule(.nftables, rule: FirewallRule(id: "line:3", action: "allow")), "a line number is not an nft handle")
-        XCTAssertNil(FirewallCommands.removeRule(.nftables, rule: FirewallRule(id: "5; id", action: "allow")))
+        // No table / chain read, or an id that is not a handle: refused.
+        XCTAssertNil(FirewallCommands.removeRule(.nftables, rule: FirewallRule(id: "5", action: "allow")))
+        XCTAssertNil(FirewallCommands.removeRule(.nftables, rule: FirewallRule(id: "line:3", action: "allow", nftTarget: NFTTarget(family: "inet", table: "filter", chain: "input"))))
+        XCTAssertNil(FirewallCommands.removeRule(.nftables, rule: FirewallRule(id: "5; id", action: "allow", nftTarget: NFTTarget(family: "inet", table: "filter", chain: "input"))))
     }
 
     // MARK: - Rollback
@@ -230,6 +305,7 @@ final class FirewallTests: XCTestCase {
         let undo = "LC_ALL=C ufw --force delete allow 8080/tcp 2>&1"
         let armed = FirewallCommands.armed("LC_ALL=C ufw allow 8080/tcp 2>&1", undo: undo, token: "abc12345", seconds: 60)
         XCTAssertNotNil(armed)
+        XCTAssertTrue(armed?.hasPrefix("umask 077; ") ?? false, "the rollback script is private to the user")
         XCTAssertTrue(armed?.contains("sleep 60") ?? false)
         XCTAssertTrue(armed?.contains("setsid sh -c ") ?? false, "the timer is detached from this SSH channel")
         XCTAssertTrue(armed?.contains("/tmp/tamio-fw-abc12345.sh") ?? false)
@@ -245,6 +321,7 @@ final class FirewallTests: XCTestCase {
         XCTAssertEqual(FirewallCommands.confirm("abc12345"), "rm -f /tmp/tamio-fw-abc12345.sh /tmp/tamio-fw-abc12345.snap 2>&1")
         XCTAssertNil(FirewallCommands.confirm("bad token"))
         XCTAssertTrue(FirewallCommands.snapshot(.ufw, token: "abc12345")?.contains("/tmp/tamio-fw-abc12345.snap") ?? false)
+        XCTAssertTrue(FirewallCommands.snapshot(.ufw, token: "abc12345")?.hasPrefix("umask 077; ") ?? false)
         XCTAssertNil(FirewallCommands.snapshot(.ufw, token: "x"))
     }
 

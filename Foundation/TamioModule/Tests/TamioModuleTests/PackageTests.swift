@@ -130,6 +130,48 @@ final class PackageTests: XCTestCase {
         XCTAssertTrue(PackageCommands.upgradable(.apt).contains("apt list --upgradable"))
         XCTAssertTrue(PackageCommands.upgradable(.pacman).contains("pacman -Qu"))
         XCTAssertTrue(PackageCommands.upgradable(.dnf).contains("dnf -q check-update"))
+
+        // Reads carry a status sentinel instead of hiding the error with 2>/dev/null.
+        for command in [PackageCommands.list(.apt), PackageCommands.list(.pacman), PackageCommands.list(.dnf),
+                        PackageCommands.upgradable(.apt), PackageCommands.upgradable(.pacman), PackageCommands.upgradable(.dnf)] {
+            XCTAssertTrue(command.contains("packages-ok"), "success is spelled out: \(command)")
+            XCTAssertTrue(command.contains("packages-error"), "failure is spelled out: \(command)")
+            XCTAssertFalse(command.contains("2>/dev/null"), "an error must travel back: \(command)")
+        }
+        XCTAssertTrue(PackageCommands.upgradable(.pacman).contains("[ -z \"$out\" ]"), "pacman -Qu exits 1 with no output when up to date")
+        XCTAssertTrue(PackageCommands.upgradable(.dnf).contains("[ $rc -eq 100 ]"), "dnf check-update exits 100 when updates exist")
+    }
+
+    func testProbeTellsSuccessFromFailure() {
+        XCTAssertEqual(PackageParser.parseProbe("packages-ok\nbash\t5.1\t100\n"), .ok("bash\t5.1\t100\n"))
+        XCTAssertEqual(PackageParser.parseProbe("packages-ok\n"), .ok(""))
+        XCTAssertEqual(PackageParser.parseProbe("packages-error\ndpkg-query: error: failed to open package info file\n"),
+                       .failed("dpkg-query: error: failed to open package info file"))
+        XCTAssertEqual(PackageParser.parseProbe("packages-error\n"), .failed("package command failed"))
+        XCTAssertEqual(PackageParser.parseProbe(""), .failed("no answer"))
+        XCTAssertEqual(PackageParser.parseProbe("bash: dpkg-query: command not found\n"), .failed("bash: dpkg-query: command not found"),
+                       "an answer that is neither sentinel is a failure, not an empty list")
+        XCTAssertNotEqual(PackageParser.parseProbe("packages-error\npermission denied\n"), .ok(""))
+    }
+
+    func testAPTUpgradableIgnoresToolNoise() {
+        let noisy = """
+        Listing...
+        WARNING: apt does not have a stable CLI interface. Use with caution in scripts.
+        E: Could not get lock /var/lib/dpkg/lock-frontend. It is held by process 1234 (unattended-upgr)
+        N: See apt-secure(8) manpage for repository creation and user configuration details.
+        W: https://example.com/dists/jammy InRelease: Key is stored in legacy trusted.gpg keyring
+        libssl3/jammy-updates 3.0.2-0ubuntu1.10 amd64 [upgradable from: 3.0.2-0ubuntu1.9]
+        curl/jammy 7.81.0-1ubuntu1.15 amd64 [upgradable from: 7.81.0-1ubuntu1.14]
+        """
+        let updates = PackageParser.parseAPTUpgradable(noisy)
+        XCTAssertEqual(updates.map(\.name), ["libssl3", "curl"], "E:/W:/N:/WARNING: lines are noise, not packages")
+        XCTAssertEqual(updates[0].candidateVersion, "3.0.2-0ubuntu1.10")
+        // A line whose first token is not a package name is dropped too.
+        XCTAssertTrue(PackageParser.parseAPTUpgradable("E: something broke (case)\n").isEmpty)
+        // The error still reaches the caller through the probe.
+        let failed = PackageParser.parseProbe("packages-error\nE: Could not get lock /var/lib/dpkg/lock-frontend\n")
+        XCTAssertEqual(failed, .failed("E: Could not get lock /var/lib/dpkg/lock-frontend"))
     }
 
     func testAnUnconnectedShellAnswersUnknownAndNil() {
@@ -137,6 +179,7 @@ final class PackageTests: XCTestCase {
         XCTAssertEqual(controller.availability(), .unknown)
         XCTAssertNil(controller.installed(.apt))
         XCTAssertNil(controller.upgradable(.apt))
+        XCTAssertNil(controller.lastError, "never asked: nothing failed")
         XCTAssertNil(controller.install(.apt, ["curl"]))
         XCTAssertNil(controller.remove(.apt, ["curl"]))
         XCTAssertNil(controller.upgradeAll(.apt))

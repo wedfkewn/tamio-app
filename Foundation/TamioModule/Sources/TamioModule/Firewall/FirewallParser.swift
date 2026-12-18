@@ -84,11 +84,21 @@ public enum FirewallParser {
 
     /// `firewall-cmd --list-all`:
     /// `  ports: 22/tcp 80/tcp 8080-8090/tcp`
-    /// `  rich rules: rule family="ipv4" source address="10.0.0.0/8" port port="8080" protocol="tcp" accept`
+    /// `  rich rules:`
+    /// `\trule family="ipv4" source address="10.0.0.0/8" port port="8080" protocol="tcp" accept`
+    ///
+    /// firewalld prints rich rules one indented line each under `rich rules:`
+    /// (and an older build also prints them inline after the colon); both
+    /// shapes are read. A rich rule's id is its whole text including the
+    /// `rule ` prefix, which is exactly what `--remove-rich-rule` expects.
     public static func parseFirewalldRules(_ output: String) -> [FirewallRule] {
         var rules: [FirewallRule] = []
         for raw in output.split(whereSeparator: \.isNewline).map(String.init) {
             let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("rule ") {
+                appendRichRule(line, to: &rules)
+                continue
+            }
             guard let colon = line.firstIndex(of: ":") else { continue }
             let key = line[..<colon].trimmingCharacters(in: .whitespaces).lowercased()
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
@@ -101,23 +111,30 @@ public enum FirewallParser {
                     rules.append(FirewallRule(id: "port:\(token)", action: "allow", port: port, transport: proto, source: nil, raw: token))
                 }
             } else if key == "rich rules", !value.isEmpty {
+                // Inline form: one line, possibly several rules.
                 for chunk in value.components(separatedBy: "rule ") {
-                    let rule = chunk.trimmingCharacters(in: .whitespaces)
-                    guard !rule.isEmpty else { continue }
-                    let lower = rule.lowercased()
-                    let action: String
-                    if lower.hasSuffix(" accept") || lower.contains(" accept ") { action = "allow" }
-                    else if lower.hasSuffix(" drop") || lower.contains(" drop ") { action = "deny" }
-                    else if lower.hasSuffix(" reject") || lower.contains(" reject ") { action = "reject" }
-                    else { action = "allow" }
-                    let port = quoted(after: "port=\"", in: rule).flatMap { Int($0) }.flatMap { (1 ... 65535).contains($0) ? $0 : nil }
-                    let proto = quoted(after: "protocol=\"", in: rule)?.lowercased()
-                    let source = quoted(after: "source address=\"", in: rule)
-                    rules.append(FirewallRule(id: "rich:\(rule)", action: action, port: port, transport: proto, source: source, raw: rule))
+                    let text = chunk.trimmingCharacters(in: .whitespaces)
+                    guard !text.isEmpty else { continue }
+                    appendRichRule("rule " + text, to: &rules)
                 }
             }
         }
         return rules
+    }
+
+    private static func appendRichRule(_ text: String, to rules: inout [FirewallRule]) {
+        let rule = text.trimmingCharacters(in: .whitespaces)
+        guard rule.hasPrefix("rule ") else { return }
+        let lower = rule.lowercased()
+        let action: String
+        if lower.hasSuffix(" accept") || lower.contains(" accept ") { action = "allow" }
+        else if lower.hasSuffix(" drop") || lower.contains(" drop ") { action = "deny" }
+        else if lower.hasSuffix(" reject") || lower.contains(" reject ") { action = "reject" }
+        else { action = "allow" }
+        let port = quoted(after: "port=\"", in: rule).flatMap { Int($0) }.flatMap { (1 ... 65535).contains($0) ? $0 : nil }
+        let proto = quoted(after: "protocol=\"", in: rule)?.lowercased()
+        let source = quoted(after: "source address=\"", in: rule)
+        rules.append(FirewallRule(id: "rich:\(rule)", action: action, port: port, transport: proto, source: source, raw: rule))
     }
 
     private static func quoted(after key: String, in text: String) -> String? {
@@ -128,14 +145,34 @@ public enum FirewallParser {
         return value.isEmpty ? nil : value
     }
 
-    /// `nft list ruleset` chain lines, e.g.
-    /// `tcp dport 22 accept`
-    /// `ip saddr 10.0.0.0/8 tcp dport 443 accept comment "web" # handle 5`
+    /// `nft -a list ruleset`: the table and chain headers say where the
+    /// rules live, each rule carries `# handle N` (with `-a`), e.g.
+    /// `table inet filter {`
+    /// `\tchain input {`
+    /// `\t\ttcp dport 22 accept # handle 5`
+    /// `\t\tip saddr 10.0.0.0/8 tcp dport 443 accept comment "web" # handle 6`
+    /// The handle is the id to delete by; the `# handle N` note is not part
+    /// of the display text. `nftTarget` is nil when the ruleset did not put
+    /// the rule inside a named table and chain — then it cannot be changed.
     public static func parseNFTRules(_ output: String) -> [FirewallRule] {
         var rules: [FirewallRule] = []
         let lines = output.split(whereSeparator: \.isNewline).map(String.init)
+        var family: String?
+        var table: String?
+        var chain: String?
         for (index, raw) in lines.enumerated() {
             let line = raw.trimmingCharacters(in: .whitespaces)
+            let tokens = line.split(whereSeparator: \.isWhitespace).map(String.init)
+            if tokens.count >= 4, tokens[0] == "table", tokens[3].hasPrefix("{") {
+                family = tokens[1]
+                table = tokens[2]
+                chain = nil
+                continue
+            }
+            if tokens.count >= 3, tokens[0] == "chain", tokens[2].hasPrefix("{") {
+                chain = tokens[1]
+                continue
+            }
             guard let dport = line.range(of: "dport ") else { continue }
             let digits = line[dport.upperBound...].prefix(while: { $0.isASCII && $0.isNumber })
             guard let port = Int(digits), (1 ... 65535).contains(port) else { continue }
@@ -151,13 +188,61 @@ public enum FirewallParser {
                 source = String(line[saddr.upperBound...].prefix(while: { !$0.isWhitespace }))
             }
             var id = "line:\(index + 1)"
+            var display = line
             if let handle = line.range(of: "handle ") {
-                let number = line[handle.upperBound...].prefix(while: { $0.isASCII && $0.isNumber })
-                if !number.isEmpty { id = String(number) }
+                // A partial range from the match; a ClosedRange<String.Index>
+                // subscript traps on some Swift builds.
+                let value = line[handle.upperBound...].prefix(while: { $0.isASCII && $0.isNumber })
+                if !value.isEmpty {
+                    id = String(value)
+                    if let note = line.range(of: " # handle \(value)") {
+                        display = String(line[..<note.lowerBound])
+                    }
+                }
             }
-            rules.append(FirewallRule(id: id, action: action, port: port, transport: transport, source: source, raw: line))
+            let target: NFTTarget? = {
+                guard let family, let table, let chain else { return nil }
+                return NFTTarget(family: family, table: table, chain: chain)
+            }()
+            rules.append(FirewallRule(id: id, action: action, port: port, transport: transport, source: source, raw: display, nftTarget: target))
         }
         return rules
+    }
+
+    // MARK: - State
+
+    /// What a `list` answer means: rules (possibly none), an inactive
+    /// firewall, or something we do not recognise (reported as a failure,
+    /// never as an empty rule list).
+    public enum RuleState: Equatable, Sendable {
+        case rules([FirewallRule])
+        case inactive
+        case unrecognised(String)
+    }
+
+    public static func parseRuleState(_ kind: FirewallKind, _ output: String) -> RuleState {
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        switch kind {
+        case .ufw:
+            if lower.contains("status: inactive") { return .inactive }
+            if lower.contains("status: active") { return .rules(parseUFWRules(output)) }
+            return .unrecognised(firstLine(trimmed))
+        case .firewalld:
+            if lower.contains("is not running") || lower.contains("firewalld is not running") { return .inactive }
+            if lower.contains("ports:") || lower.contains("rich rules:") || lower.contains("target:") || lower.contains("public (active)") {
+                return .rules(parseFirewalldRules(output))
+            }
+            return .unrecognised(firstLine(trimmed))
+        case .nftables:
+            // An existing but empty ruleset prints its tables with no rules.
+            if lower.contains("table ") { return .rules(parseNFTRules(output)) }
+            return .unrecognised(firstLine(trimmed))
+        }
+    }
+
+    private static func firstLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
     }
 
     // MARK: - Values

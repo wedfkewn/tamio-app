@@ -174,7 +174,8 @@ final class ContainerTests: XCTestCase {
         XCTAssertNotNil(ContainerParser.engineError(in: "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock\n"))
         XCTAssertNotNil(ContainerParser.engineError(in: "Error response from daemon: conflict: unable to delete 123 (must be forced)\n"))
         XCTAssertNotNil(ContainerParser.engineError(in: "bash: docker: command not found\n"))
-        XCTAssertNotNil(ContainerParser.engineError(in: "Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.\n"))
+        // podman-docker prints this notice before normal output: neutral, not an error.
+        XCTAssertNil(ContainerParser.engineError(in: "Emulate Docker CLI using podman. Create /etc/containers/nodocker to quiet msg.\n"))
         // A table row is a row even when the container is called "error-handler".
         XCTAssertNil(ContainerParser.engineError(in: containersOutput))
         XCTAssertNil(ContainerParser.engineError(in: "a1b2c3d4e5f6\terror-handler\talpine:3\trunning\tUp 1 hour\t\n"))

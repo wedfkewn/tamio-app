@@ -29,7 +29,7 @@ public enum FirewallCommands {
         switch kind {
         case .ufw: return "LC_ALL=C ufw status numbered 2>&1"
         case .firewalld: return "LC_ALL=C firewall-cmd --list-all 2>&1"
-        case .nftables: return "LC_ALL=C nft list ruleset 2>&1"
+        case .nftables: return "LC_ALL=C nft -a list ruleset 2>&1"
         }
     }
 
@@ -39,7 +39,8 @@ public enum FirewallCommands {
         action: FirewallAction,
         port: Int,
         transport: TransportProtocol = .tcp,
-        source: String? = nil
+        source: String? = nil,
+        target: NFTTarget? = nil
     ) -> String? {
         guard (1 ... 65535).contains(port) else { return nil }
         if let source, !FirewallParser.isValidIPv4OrCIDR(source) { return nil }
@@ -60,8 +61,11 @@ public enum FirewallCommands {
             let rich = "rule family=\"ipv4\" port port=\"\(port)\" protocol=\"\(transport.rawValue)\" drop"
             return "LC_ALL=C firewall-cmd --permanent --add-rich-rule=\(ShellQuote.single(rich)) 2>&1 && LC_ALL=C firewall-cmd --reload 2>&1"
         case .nftables:
+            // nft needs the real family, table and chain; without them the
+            // change is disabled rather than guessed.
+            guard let target, isValidNFTIdentifier(target.family), isValidNFTIdentifier(target.table), isValidNFTIdentifier(target.chain) else { return nil }
             let match = (source.map { "ip saddr \($0) " } ?? "") + "\(transport.rawValue) dport \(port)"
-            return "LC_ALL=C nft add rule inet filter input \(match) \(action == .allow ? "accept" : "drop") 2>&1"
+            return "LC_ALL=C nft add rule \(target.family) \(target.table) \(target.chain) \(match) \(action == .allow ? "accept" : "drop") 2>&1"
         }
     }
 
@@ -85,9 +89,19 @@ public enum FirewallCommands {
             }
             return nil
         case .nftables:
-            guard !rule.id.isEmpty, rule.id.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
-            return "LC_ALL=C nft delete rule inet filter input handle \(rule.id) 2>&1"
+            guard !rule.id.isEmpty, rule.id.allSatisfy({ $0.isASCII && $0.isNumber }),
+                  let target = rule.nftTarget,
+                  isValidNFTIdentifier(target.family), isValidNFTIdentifier(target.table), isValidNFTIdentifier(target.chain)
+            else { return nil }
+            return "LC_ALL=C nft delete rule \(target.family) \(target.table) \(target.chain) handle \(rule.id) 2>&1"
         }
+    }
+
+    /// nft identifiers: a letter or digit, then letters, digits, `_ - .`.
+    public static func isValidNFTIdentifier(_ value: String) -> Bool {
+        guard !value.isEmpty, value.count <= 64, let first = value.first, first.isASCII, first.isLetter || first.isNumber else { return false }
+        let allowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-")
+        return value.allSatisfy { allowed.contains($0) }
     }
 
     private static func isValidPortToken(_ token: String) -> Bool {
@@ -112,7 +126,7 @@ public enum FirewallCommands {
     /// state before the change can be shown again.
     public static func snapshot(_ kind: FirewallKind, token: String) -> String? {
         guard isValidToken(token) else { return nil }
-        return "{ \(list(kind)); } > \(snapshotPath(token)) 2>&1; echo firewall-snapshot-saved"
+        return "umask 077; { \(list(kind)); } > \(snapshotPath(token)) 2>&1; echo firewall-snapshot-saved"
     }
 
     /// `apply` and `undo` as one script: the undo is written to a file and a
@@ -123,7 +137,7 @@ public enum FirewallCommands {
         guard isValidToken(token), (5 ... 600).contains(seconds) else { return nil }
         guard !undo.contains("\n"), !apply.contains("\n") else { return nil }
         let path = rollbackPath(token)
-        return "printf '%s\\n' \(ShellQuote.single(undo)) > \(path); "
+        return "umask 077; printf '%s\\n' \(ShellQuote.single(undo)) > \(path); "
             + "setsid sh -c 'sleep \(seconds); [ -f \"$0\" ] && sh \"$0\"; rm -f \"$0\"' \(path) </dev/null >/dev/null 2>&1 & "
             + apply
     }

@@ -53,6 +53,8 @@ public enum ContainerParser {
     /// the start of the line.
     private static let anywhereMarkers = ["command not found", "permission denied", "operation not permitted"]
 
+    // Note: the podman-docker wrapper prints "Emulate Docker CLI using podman…"
+    // before normal output: that is a neutral notice, not an error.
     private static let errorMarkers = [
         "error response from daemon",
         "cannot connect to the docker daemon",
@@ -67,7 +69,6 @@ public enum ContainerParser {
         "command not found",
         "docker: ",
         "podman: ",
-        "emulate docker cli",
         "must be run as root",
         "you are not root",
         "error during connect",

@@ -72,12 +72,16 @@ public enum PackageParser {
         var updates: [PackageUpdate] = []
         for raw in output.split(whereSeparator: \.isNewline).map(String.init) {
             let line = raw.trimmingCharacters(in: .whitespaces)
-            guard !line.isEmpty, line.lowercased() != "listing...", line != "Listing..." else { continue }
+            guard !line.isEmpty else { continue }
+            // apt/dpkg noise: the "Listing..." header, and E: / W: / N: / WARNING: lines.
+            let lower = line.lowercased()
+            if lower == "listing..." || lower.hasPrefix("e:") || lower.hasPrefix("w:") || lower.hasPrefix("n:")
+                || lower.hasPrefix("warning:") || lower.hasPrefix("note:") { continue }
             let tokens = line.split(whereSeparator: \.isWhitespace).map(String.init)
             guard tokens.count >= 2 else { continue }
             var name = tokens[0]
             if let slash = name.firstIndex(of: "/") { name = String(name[..<slash]) }
-            guard !name.isEmpty else { continue }
+            guard !name.isEmpty, name.range(of: "^[A-Za-z0-9][A-Za-z0-9+._:@-]*$", options: .regularExpression) != nil else { continue }
             var current: String?
             if let open = line.range(of: "upgradable from: "), let close = line[open.upperBound...].firstIndex(of: "]") {
                 current = String(line[open.upperBound..<close]).trimmingCharacters(in: .whitespaces)
@@ -134,6 +138,29 @@ public enum PackageParser {
         case .pacman: return parsePacmanQuery(output)
         case .dnf: return parseRPMQuery(output)
         }
+    }
+
+    // MARK: - Read probes
+
+    /// What a read command answered: `packages-ok` + output, or
+    /// `packages-error` + the tool's own message. A failure is never an
+    /// empty list.
+    public enum Probe: Equatable, Sendable {
+        case ok(String)
+        case failed(String)
+    }
+
+    public static func parseProbe(_ output: String) -> Probe {
+        if output.hasPrefix("packages-ok") {
+            let rest = output.dropFirst("packages-ok".count)
+            return .ok(rest.hasPrefix("\n") ? String(rest.dropFirst()) : String(rest))
+        }
+        if output.hasPrefix("packages-error") {
+            let rest = output.dropFirst("packages-error".count).trimmingCharacters(in: .whitespacesAndNewlines)
+            return .failed(rest.isEmpty ? "package command failed" : rest)
+        }
+        let trimmed = output.trimmingCharacters(in: .whitespacesAndNewlines)
+        return .failed(trimmed.isEmpty ? "no answer" : trimmed)
     }
 
     // MARK: - Interactive prompts

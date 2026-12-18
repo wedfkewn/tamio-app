@@ -33,19 +33,30 @@ public enum PackageCommands {
         return names.map(ShellQuote.single).joined(separator: " ")
     }
 
+    /// Wraps a read-only command so a failure stays visible: prints
+    /// `packages-ok` then the output, or `packages-error` then the tool's
+    /// message. No `2>/dev/null` — the error text travels back for the view.
+    private static func probe(_ command: String, okStatuses: [Int], emptyOutputIsOK: Bool = false) -> String {
+        let checks = okStatuses.map { "[ $rc -eq \($0) ]" }.joined(separator: " || ")
+        let empty = emptyOutputIsOK ? " || [ -z \"$out\" ]" : ""
+        return "out=$(\(command)); rc=$?; if \(checks)\(empty); then printf 'packages-ok\\n%s' \"$out\"; else printf 'packages-error\\n%s' \"$out\"; fi"
+    }
+
     public static func list(_ kind: PackageManagerKind) -> String {
         switch kind {
-        case .apt: return "LC_ALL=C dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\\n' 2>/dev/null"
-        case .pacman: return "LC_ALL=C pacman -Q 2>/dev/null"
-        case .dnf: return "LC_ALL=C rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\\n' 2>/dev/null"
+        case .apt: return probe("LC_ALL=C dpkg-query -W -f='${Package}\t${Version}\t${Installed-Size}\\n' 2>&1", okStatuses: [0])
+        case .pacman: return probe("LC_ALL=C pacman -Q 2>&1", okStatuses: [0])
+        case .dnf: return probe("LC_ALL=C rpm -qa --qf '%{NAME}\t%{VERSION}-%{RELEASE}\\n' 2>&1", okStatuses: [0])
         }
     }
 
     public static func upgradable(_ kind: PackageManagerKind) -> String {
         switch kind {
-        case .apt: return "LC_ALL=C apt list --upgradable 2>&1"
-        case .pacman: return "LC_ALL=C pacman -Qu 2>&1"
-        case .dnf: return "LC_ALL=C dnf -q check-update 2>&1"
+        case .apt: return probe("LC_ALL=C apt list --upgradable 2>&1", okStatuses: [0])
+        // pacman -Qu exits 1 with no output when everything is up to date.
+        case .pacman: return probe("LC_ALL=C pacman -Qu 2>&1", okStatuses: [0], emptyOutputIsOK: true)
+        // dnf check-update exits 100 when there are updates to announce.
+        case .dnf: return probe("LC_ALL=C dnf -q check-update 2>&1", okStatuses: [0, 100])
         }
     }
 

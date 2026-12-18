@@ -40,8 +40,24 @@ public enum FirewallAction: String, Sendable {
     case deny
 }
 
+/// The nftables table and chain a rule lives in. `nft add rule` and
+/// `nft delete rule` need family, table and chain; a ruleset that did not
+/// say which is not guessed — the change is disabled instead.
+public struct NFTTarget: Equatable, Sendable {
+    public let family: String
+    public let table: String
+    public let chain: String
+
+    public init(family: String, table: String, chain: String) {
+        self.family = family
+        self.table = table
+        self.chain = chain
+    }
+}
+
 /// One rule as the engine printed it. `id` is what `removeRule` takes: a
-/// ufw rule number, a firewalld port / rich-rule key, an nftables handle.
+/// ufw rule number, a firewalld `port:` / `rich:` key (the rich rule text
+/// includes its `rule ` prefix), an nftables handle.
 public struct FirewallRule: Identifiable, Equatable, Sendable {
     public let id: String
     /// Lowercased: "allow", "deny", "reject" (ufw / firewalld rich rule) or
@@ -50,16 +66,19 @@ public struct FirewallRule: Identifiable, Equatable, Sendable {
     public let port: Int?
     public let transport: String?
     public let source: String?
-    /// The line the rule was read from.
+    /// The line the rule was read from (without nft's `# handle N` note).
     public let raw: String
+    /// Only for nftables: the table / chain this rule was read in.
+    public let nftTarget: NFTTarget?
 
-    public init(id: String, action: String, port: Int? = nil, transport: String? = nil, source: String? = nil, raw: String = "") {
+    public init(id: String, action: String, port: Int? = nil, transport: String? = nil, source: String? = nil, raw: String = "", nftTarget: NFTTarget? = nil) {
         self.id = id
         self.action = action
         self.port = port
         self.transport = transport
         self.source = source
         self.raw = raw
+        self.nftTarget = nftTarget
     }
 
     public var isAllow: Bool { action == "allow" || action == "accept" }

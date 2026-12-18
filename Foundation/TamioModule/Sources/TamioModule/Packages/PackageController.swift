@@ -16,6 +16,8 @@ public final class PackageController {
     public let queryTimeout: TimeInterval
     /// Installs and upgrades can take minutes.
     public let actionTimeout: TimeInterval
+    /// Why the last read came back nil when the tool said something.
+    public private(set) var lastError: String?
 
     public init(shell: NSRemoteShell, queryTimeout: TimeInterval = 30, actionTimeout: TimeInterval = 600) {
         self.shell = shell
@@ -47,13 +49,26 @@ public final class PackageController {
     }
 
     public func installed(_ kind: PackageManagerKind) -> [InstalledPackage]? {
-        guard reachable else { return nil }
-        return PackageParser.parseInstalled(kind, run(PackageCommands.list(kind), timeout: queryTimeout))
+        guard reachable, case let .ok(text) = read(PackageCommands.list(kind)) else { return nil }
+        return PackageParser.parseInstalled(kind, text)
     }
 
     public func upgradable(_ kind: PackageManagerKind) -> [PackageUpdate]? {
-        guard reachable else { return nil }
-        return PackageParser.parseUpgradable(kind, run(PackageCommands.upgradable(kind), timeout: queryTimeout))
+        guard reachable, case let .ok(text) = read(PackageCommands.upgradable(kind)) else { return nil }
+        return PackageParser.parseUpgradable(kind, text)
+    }
+
+    /// A read answers `packages-ok` + output or `packages-error` + message:
+    /// a failure sets lastError and returns nil, never an empty list.
+    private func read(_ command: String) -> PackageParser.Probe {
+        switch PackageParser.parseProbe(run(command, timeout: queryTimeout)) {
+        case let .ok(text):
+            lastError = nil
+            return .ok(text)
+        case let .failed(message):
+            lastError = message
+            return .failed(message)
+        }
     }
 
     // MARK: - Actions (the caller confirms remove / upgrade-all first)
