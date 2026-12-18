@@ -20,7 +20,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 IMAGE="$1"
 TAG="$2"
-REPO="${GITHUB_REPOSITORY:-zxfccmm4/tamio}"
+REPO="${GITHUB_REPOSITORY:-wedfkewn/tamio-app}"
 : "${SPARKLE_KEY_FILE:?SPARKLE_KEY_FILE names the private key file}"
 
 bash "$ROOT_DIR/Workflow/Scripts/sparkle.sh" >&2

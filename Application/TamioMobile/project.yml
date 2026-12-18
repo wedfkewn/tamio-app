@@ -33,7 +33,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     # The same version as the Mac app: one changelog, one release.
-    MARKETING_VERSION: "0.10.1"
+    MARKETING_VERSION: "0.10.2"
     CURRENT_PROJECT_VERSION: $(MARKETING_VERSION)
     DEVELOPMENT_TEAM: VXNXPX5UP8
 targets:
@@ -67,7 +67,7 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: Tamio
         INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Face ID confirms it is you before a sensitive step or unlocking Tamio."
-        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 MOE AI LLC. Based on Rayon: © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors."
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 wedfkewn. Based on Tamio (zxfccmm4/tamio, missuo/tamio): © 2026 MOE AI LLC, © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors."
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UIApplicationSupportsMultipleScenes: YES

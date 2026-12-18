@@ -2,7 +2,7 @@
 // sends www to the bare domain and /download to the latest release, and
 // serves everything else from the assets.
 
-const REPO = "missuo/tamio";
+const REPO = "wedfkewn/tamio-app";
 const RELEASES = `https://github.com/${REPO}/releases/latest`;
 
 export default {

@@ -26,7 +26,7 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.10.1"
+    MARKETING_VERSION: "0.10.2"
     # The build number is the version: Sparkle orders updates by it.
     CURRENT_PROJECT_VERSION: $(MARKETING_VERSION)
     DEVELOPMENT_TEAM: NCFNX3LJ83
@@ -70,7 +70,7 @@ targets:
         INFOPLIST_FILE: macOS/Info.plist
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         INFOPLIST_KEY_CFBundleDisplayName: Tamio
-        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 MOE AI LLC. Based on Rayon: © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors."
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 wedfkewn. Based on Tamio (zxfccmm4/tamio, missuo/tamio): © 2026 MOE AI LLC, © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors."
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         SWIFT_EMIT_LOC_STRINGS: YES
         FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../../External/Sparkle

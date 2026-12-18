@@ -58,7 +58,7 @@ struct AboutView: View {
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text("Actively developed on top of missuo/tamio with non-jailbreak iGhostVT mobile terminal ergonomics, Apple Shortcuts, and Live Activities.")
+                    Text("Actively developed on top of zxfccmm4/tamio and missuo/tamio with non-jailbreak iGhostVT mobile terminal ergonomics, Apple Shortcuts, and Live Activities.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineSpacing(2)
@@ -133,9 +133,9 @@ struct AboutView: View {
                 AboutLinkRow(
                     link: AboutLinkItem(
                         title: String(localized: "Release Notes"),
-                        subtitle: "github.com/zxfccmm4/tamio/releases",
+                        subtitle: "github.com/wedfkewn/tamio-app/releases",
                         icon: .symbol("doc.plaintext.fill", tint: .blue),
-                        url: URL(string: "https://github.com/zxfccmm4/tamio/releases")
+                        url: URL(string: "https://github.com/wedfkewn/tamio-app/releases")
                     )
                 )
 
@@ -269,7 +269,7 @@ struct AboutView: View {
             Section {
                 VStack(spacing: 6) {
                     madeByButton
-                    Text("© 2026 MOE AI LLC · MIT License")
+                    Text("© 2026 wedfkewn · MIT License")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                 }
@@ -314,7 +314,7 @@ struct AboutView: View {
                 Image(systemName: "heart.fill")
                     .foregroundStyle(.red)
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : loveCount)
-                Text("Made with love by Steve")
+                Text("Made with love by wedfkewn")
                     .foregroundStyle(.secondary)
             }
             .font(.footnote)
@@ -559,7 +559,7 @@ private struct TamioCapability: Identifiable, Hashable {
                 ],
                 systemImage: "globe.asia.australia.fill",
                 tint: .green,
-                docsURL: URL(string: "https://github.com/zxfccmm4/tamio")
+                docsURL: URL(string: "https://github.com/wedfkewn/tamio-app")
             ),
             TamioCapability(
                 id: "assistant",
@@ -572,7 +572,7 @@ private struct TamioCapability: Identifiable, Hashable {
                 ],
                 systemImage: "sparkles",
                 tint: .purple,
-                docsURL: URL(string: "https://github.com/zxfccmm4/tamio")
+                docsURL: URL(string: "https://github.com/wedfkewn/tamio-app")
             ),
             TamioCapability(
                 id: "sftp",
@@ -611,7 +611,7 @@ private struct TamioCapability: Identifiable, Hashable {
                 ],
                 systemImage: "arrow.left.arrow.right.circle.fill",
                 tint: .orange,
-                docsURL: URL(string: "https://github.com/zxfccmm4/tamio")
+                docsURL: URL(string: "https://github.com/wedfkewn/tamio-app")
             ),
         ]
     }
@@ -711,40 +711,28 @@ private struct AboutLinkItem: Identifiable {
                 url: URL(string: "https://tamio.sh")
             ),
             AboutLinkItem(
-                title: String(localized: "Follow on X"),
-                subtitle: "@st7evechou",
-                icon: .asset("symbol.twitter.icon"),
-                url: URL(string: "https://twitter.com/st7evechou")
-            ),
-            AboutLinkItem(
-                title: String(localized: "Join Telegram"),
-                subtitle: "@st7eve",
-                icon: .asset("Telegramicon"),
-                url: URL(string: "https://t.me/st7eve")
-            ),
-            AboutLinkItem(
-                title: String(localized: "Send Feedback"),
-                subtitle: "zxfccmm@gmail.com",
-                icon: .asset("Mail"),
-                url: URL(string: "mailto:zxfccmm@gmail.com?subject=Feedback%20for%20Tamio")
-            ),
-            AboutLinkItem(
                 title: String(localized: "GitHub Repository"),
-                subtitle: "zxfccmm4/tamio",
+                subtitle: "wedfkewn/tamio-app",
                 icon: .github,
-                url: URL(string: "https://github.com/zxfccmm4/tamio")
+                url: URL(string: "https://github.com/wedfkewn/tamio-app")
             ),
             AboutLinkItem(
                 title: String(localized: "Report a Problem"),
-                subtitle: "github.com/zxfccmm4/tamio/issues",
+                subtitle: "github.com/wedfkewn/tamio-app/issues",
                 icon: .symbol("ladybug.fill", tint: .orange),
-                url: URL(string: "https://github.com/zxfccmm4/tamio/issues")
+                url: URL(string: "https://github.com/wedfkewn/tamio-app/issues")
             ),
         ]
     }
 
     static var acknowledgements: [AboutLinkItem] {
         [
+            AboutLinkItem(
+                title: String(localized: "Upstream Fork"),
+                subtitle: String(localized: "zxfccmm4/tamio — Tamio iOS/iPadOS development fork this build is based on (MIT)"),
+                icon: .github,
+                url: URL(string: "https://github.com/zxfccmm4/tamio")
+            ),
             AboutLinkItem(
                 title: String(localized: "Upstream Repository"),
                 subtitle: String(localized: "missuo/tamio — Original Tamio macOS & Foundation project (MIT)"),
@@ -755,7 +743,7 @@ private struct AboutLinkItem: Identifiable {
                 title: String(localized: "Contributors"),
                 subtitle: "@zxfccmm4 · @mizorewww · @missuo · @Lakr233 · @sarkrui · @SukkaW · @thedavidweng · @delete-cloud · @FahimFBA · @NyaMisty · @FaiChou · @dong4j · @pengpercy",
                 icon: .symbol("person.2.fill", tint: .blue),
-                url: URL(string: "https://github.com/zxfccmm4/tamio/graphs/contributors")
+                url: URL(string: "https://github.com/wedfkewn/tamio-app/graphs/contributors")
             ),
             AboutLinkItem(
                 title: "Ghostty",

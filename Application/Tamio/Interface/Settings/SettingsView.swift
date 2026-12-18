@@ -397,36 +397,21 @@ private struct AboutSettings: View {
         RXDividedStack {
             heroHeader
             capabilitiesGrid
-            RXFormRow("Source code", description: "zxfccmm4/tamio on GitHub · forked from missuo/tamio") {
+            RXFormRow("Source code", description: "wedfkewn/tamio-app on GitHub · based on zxfccmm4/tamio and missuo/tamio") {
                 HStack(spacing: RX.Space.s2) {
                     Link(destination: URL(string: "https://tamio.sh")!) {
                         Label("Website", rx: "arrow.up.right.square")
                     }
                     .buttonStyle(.rx)
-                    Link(destination: URL(string: "https://github.com/zxfccmm4/tamio")!) {
+                    Link(destination: URL(string: "https://github.com/wedfkewn/tamio-app")!) {
                         Label { Text("GitHub") } icon: { Image("github") }
                     }
                     .buttonStyle(.rx)
                 }
             }
-            RXFormRow("Community & feedback", description: "Follow updates, chat, or report bugs and feature requests.") {
+            RXFormRow("Community & feedback", description: "Report bugs and request features on GitHub.") {
                 HStack(spacing: RX.Space.s2) {
-                    Link(destination: URL(string: "https://twitter.com/st7evechou")!) {
-                        Text("X")
-                    }
-                    .buttonStyle(.rx)
-                    .help("@st7evechou")
-                    Link(destination: URL(string: "https://t.me/st7eve")!) {
-                        Text("Telegram")
-                    }
-                    .buttonStyle(.rx)
-                    .help("@st7eve")
-                    Link(destination: URL(string: "mailto:zxfccmm@gmail.com?subject=Feedback%20for%20Tamio")!) {
-                        Text("Email")
-                    }
-                    .buttonStyle(.rx)
-                    .help("zxfccmm@gmail.com")
-                    Link(destination: URL(string: "https://github.com/zxfccmm4/tamio/issues")!) {
+                    Link(destination: URL(string: "https://github.com/wedfkewn/tamio-app/issues")!) {
                         Label("Issues", rx: "arrow.up.right.square")
                     }
                     .buttonStyle(.rx)
@@ -703,7 +688,7 @@ private struct UpdateSettings: View {
         RXDividedStack {
             SwitchRow(
                 "Check for updates automatically",
-                description: "Checks zxfccmm4/tamio GitHub Releases once a day and shows a notice at the bottom of the sidebar.",
+                description: "Checks wedfkewn/tamio-app GitHub Releases once a day and shows a notice at the bottom of the sidebar.",
                 isOn: $center.automaticallyChecksForUpdates
             )
             SwitchRow(
@@ -761,6 +746,12 @@ private struct AcknowledgementSettings: View {
 
     var body: some View {
         RXDividedStack {
+            RXFormRow("Upstream fork", description: "zxfccmm4/tamio — Tamio iOS/iPadOS development fork this build is based on (MIT).") {
+                Link(destination: URL(string: "https://github.com/zxfccmm4/tamio")!) {
+                    Label { Text("GitHub") } icon: { Image("github") }
+                }
+                .buttonStyle(.rx)
+            }
             RXFormRow("Upstream repository", description: "missuo/tamio — Original Tamio macOS & Foundation project (MIT).") {
                 Link(destination: URL(string: "https://github.com/missuo/tamio")!) {
                     Label { Text("GitHub") } icon: { Image("github") }
@@ -770,7 +761,7 @@ private struct AcknowledgementSettings: View {
             // Everyone who has contributed on GitHub, preserving the upstream
             // contributor order (gh api repos/missuo/tamio/contributors) per AGENTS.md.
             RXFormRow("Contributors", description: "@zxfccmm4 · @mizorewww · @missuo · @Lakr233 · @sarkrui · @SukkaW · @thedavidweng · @delete-cloud · @FahimFBA · @NyaMisty · @FaiChou · @dong4j · @pengpercy") {
-                Link(destination: URL(string: "https://github.com/zxfccmm4/tamio/graphs/contributors")!) {
+                Link(destination: URL(string: "https://github.com/wedfkewn/tamio-app/graphs/contributors")!) {
                     Label("Contributors", rx: "arrow.up.right.square")
                 }
                 .buttonStyle(.rx)
@@ -804,7 +795,7 @@ private struct AcknowledgementSettings: View {
                         Image(systemName: "heart.fill")
                             .foregroundStyle(.red)
                             .symbolEffect(.bounce, value: reduceMotion ? 0 : loveCount)
-                        Text("Made with love by Steve")
+                        Text("Made with love by wedfkewn")
                             .foregroundStyle(.rxInkSecondary)
                     }
                     .font(.rxCaption)
@@ -813,7 +804,7 @@ private struct AcknowledgementSettings: View {
 
                 Spacer(minLength: RX.Space.s2)
 
-                Text("© 2026 MOE AI LLC · MIT License")
+                Text("© 2026 wedfkewn · MIT License")
                     .font(.rxCaption)
                     .foregroundStyle(.rxInkTertiary)
             }
@@ -1074,7 +1065,7 @@ struct MacAboutPanelView: View {
                 }
                 .buttonStyle(.rx)
 
-                Link(destination: URL(string: "https://github.com/zxfccmm4/tamio")!) {
+                Link(destination: URL(string: "https://github.com/wedfkewn/tamio-app")!) {
                     Label { Text("GitHub") } icon: { Image("github") }
                 }
                 .buttonStyle(.rx)
@@ -1093,14 +1084,14 @@ struct MacAboutPanelView: View {
                         Image(systemName: "heart.fill")
                             .foregroundStyle(.red)
                             .symbolEffect(.bounce, value: reduceMotion ? 0 : loveCount)
-                        Text("Made with love by Steve")
+                        Text("Made with love by wedfkewn")
                             .foregroundStyle(.rxInkSecondary)
                     }
                     .font(.system(size: 11.5))
                 }
                 .buttonStyle(.plain)
 
-                Text("Copyright © 2026 MOE AI LLC")
+                Text("Copyright © 2026 wedfkewn")
                     .font(.system(size: 11))
                     .foregroundStyle(.rxInkTertiary)
 

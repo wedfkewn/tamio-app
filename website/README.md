@@ -9,7 +9,7 @@ build step.
 - `/`: the responsive product page, download links, copyable setup commands,
   navigation, and an interactive app demonstration.
 - `/download` and `/download/`: temporary redirects to the official
-  [latest Tamio release](https://github.com/missuo/tamio/releases/latest).
+  [latest Tamio release](https://github.com/wedfkewn/tamio-app/releases/latest).
 - Unknown paths: the custom `public/404.html` page with HTTP status 404.
 - `www.tamio.sh`: permanent redirects to `tamio.sh`, preserving the path and
   query string.

@@ -4,7 +4,7 @@
 //
 //  Native GitHub Releases auto-updater + gentle sidebar notice:
 //  - Works on every macOS build (ad-hoc and Developer ID signed, Release and Debug),
-//    fetching the latest release from `zxfccmm4/tamio` on GitHub.
+//    fetching the latest release from `wedfkewn/tamio-app` on GitHub.
 //  - Verifies SHA-256 asset digests when provided by GitHub, mounts the DMG,
 //    stages `Tamio.app`, strips quarantine attributes, atomically swaps the
 //    running app bundle (or installs into `/Applications/Tamio.app` when

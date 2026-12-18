@@ -3,7 +3,7 @@
 //  TamioMobile
 //
 //  Native GitHub Releases auto-updater for sideloaded iOS / iPadOS builds:
-//  - Periodically checks `zxfccmm4/tamio` GitHub Releases for newer `.ipa` assets.
+//  - Periodically checks `wedfkewn/tamio-app` GitHub Releases for newer `.ipa` assets.
 //  - Streams downloads with live speed & progress, verifies SHA-256 digests when
 //    published by GitHub, caches the `.ipa` on disk, and lets the user save a
 //    copy to Files (`UIDocumentPickerViewController`) or share directly to a
@@ -778,7 +778,7 @@ struct MobileUpdateSettingsSection: View {
         } header: {
             Text("Software Update")
         } footer: {
-            Text("Checks zxfccmm4/tamio GitHub Releases for new unsigned iOS IPA builds so you can save or share them for self-signing.")
+            Text("Checks wedfkewn/tamio-app GitHub Releases for new unsigned iOS IPA builds so you can save or share them for self-signing.")
         }
     }
 }

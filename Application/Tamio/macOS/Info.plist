@@ -16,7 +16,7 @@
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://github.com/zxfccmm4/tamio/releases/latest/download/appcast.xml</string>
+	<string>https://github.com/wedfkewn/tamio-app/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>FGnM3UVskuCdONiYX+6KbArkar0D5lYS73IeqOmWrps=</string>
 	<key>SUScheduledCheckInterval</key>

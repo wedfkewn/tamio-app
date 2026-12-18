@@ -11611,40 +11611,6 @@
         }
       }
     },
-    "Checks zxfccmm4/tamio GitHub Releases once a day and shows a notice at the bottom of the sidebar." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checks zxfccmm4/tamio GitHub Releases once a day and shows a notice at the bottom of the sidebar."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1 日 1 回 zxfccmm4/tamio の GitHub Releases を確認し、サイドバー下部に通知を表示します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "하루에 한 번 zxfccmm4/tamio GitHub Releases를 확인하고 사이드바 하단에 알림을 표시합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天检查一次 zxfccmm4/tamio 的 GitHub Releases，并在侧边栏左下角显示新版本提醒。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每天檢查一次 zxfccmm4/tamio 的 GitHub Releases，並在側邊欄左下角顯示新版本提醒。"
-          }
-        }
-      }
-    },
     "Choose" : {
       "localizations" : {
         "en" : {
@@ -33520,40 +33486,6 @@
         }
       },
       "shouldTranslate" : false
-    },
-    "Made with love by Steve" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Made with love by Steve"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由 Steve 用爱打造"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由 Steve 用愛打造"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steve が心を込めて制作"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steve가 정성껏 제작함"
-          }
-        }
-      }
     },
     "Main Window" : {
       "localizations" : {
@@ -74179,74 +74111,6 @@
         }
       }
     },
-    "zxfccmm4/tamio on GitHub (forked from missuo/tamio)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zxfccmm4/tamio on GitHub (forked from missuo/tamio)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 上の zxfccmm4/tamio（missuo/tamio からフォーク）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub의 zxfccmm4/tamio(missuo/tamio에서 포크)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 上的 zxfccmm4/tamio（派生自 missuo/tamio）"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 上的 zxfccmm4/tamio（派生自 missuo/tamio）"
-          }
-        }
-      }
-    },
-    "zxfccmm4/tamio on GitHub · forked from missuo/tamio" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "zxfccmm4/tamio on GitHub · forked from missuo/tamio"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 仓库 zxfccmm4/tamio · 派生自 missuo/tamio"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub 儲存庫 zxfccmm4/tamio · 派生自 missuo/tamio"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub の zxfccmm4/tamio（missuo/tamio よりフォーク）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GitHub의 zxfccmm4/tamio (missuo/tamio에서 포크)"
-          }
-        }
-      }
-    },
     "~/.ssh/agent.sock" : {
       "localizations" : {
         "en" : {
@@ -80045,6 +79909,210 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "雙端統一 2048 px 單外觀地球貼圖快取與平面地圖／粗糙度按需解碼，大幅降低 3D 地球記憶體與無效 SwiftUI 重繪，螢幕休眠時自動暫停選單列計時器，於基礎套件中統一自動更新、同步設定與 CommonCrypto 備份引擎，並將 iOS 程式碼片段遷移至原生 TamioEditor。"
+          }
+        }
+      }
+    },
+    "wedfkewn/tamio-app on GitHub · based on zxfccmm4/tamio and missuo/tamio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wedfkewn/tamio-app on GitHub · based on zxfccmm4/tamio and missuo/tamio"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 仓库 wedfkewn/tamio-app · 基于 zxfccmm4/tamio 与 missuo/tamio"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub 儲存庫 wedfkewn/tamio-app · 基於 zxfccmm4/tamio 與 missuo/tamio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub の wedfkewn/tamio-app（zxfccmm4/tamio・missuo/tamio ベース）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub의 wedfkewn/tamio-app (zxfccmm4/tamio 및 missuo/tamio 기반)"
+          }
+        }
+      }
+    },
+    "Checks wedfkewn/tamio-app GitHub Releases once a day and shows a notice at the bottom of the sidebar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks wedfkewn/tamio-app GitHub Releases once a day and shows a notice at the bottom of the sidebar."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 日 1 回 wedfkewn/tamio-app の GitHub Releases を確認し、サイドバー下部に通知を表示します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하루에 한 번 wedfkewn/tamio-app GitHub Releases를 확인하고 사이드바 하단에 알림을 표시합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天检查一次 wedfkewn/tamio-app 的 GitHub Releases，并在侧边栏左下角显示新版本提醒。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每天檢查一次 wedfkewn/tamio-app 的 GitHub Releases，並在側邊欄左下角顯示新版本提醒。"
+          }
+        }
+      }
+    },
+    "Made with love by wedfkewn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made with love by wedfkewn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 wedfkewn 用爱打造"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由 wedfkewn 用愛打造"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wedfkewn が心を込めて制作"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wedfkewn가 정성껏 제작함"
+          }
+        }
+      }
+    },
+    "Upstream fork" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upstream fork"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游衍生仓库"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上游衍生儲存庫"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上流フォーク"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업스트림 포크"
+          }
+        }
+      }
+    },
+    "zxfccmm4/tamio — Tamio iOS/iPadOS development fork this build is based on (MIT)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zxfccmm4/tamio — Tamio iOS/iPadOS development fork this build is based on (MIT)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zxfccmm4/tamio — 本构建所基于的 Tamio iOS/iPadOS 开发分支仓库（MIT）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zxfccmm4/tamio — 本建置所基於的 Tamio iOS/iPadOS 開發分支儲存庫（MIT）。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zxfccmm4/tamio — このビルドのベースとなる Tamio iOS/iPadOS 開発フォーク（MIT）。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zxfccmm4/tamio — 이 빌드의 기반이 된 Tamio iOS/iPadOS 개발 포크 (MIT)."
+          }
+        }
+      }
+    },
+    "Report bugs and request features on GitHub." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report bugs and request features on GitHub."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上反馈问题或请求新功能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 GitHub 上回報問題或請求新功能。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub でバグ報告や機能リクエストができます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GitHub에서 버그 신고와 기능 요청을 할 수 있습니다."
           }
         }
       }

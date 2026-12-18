@@ -11,10 +11,10 @@
 </p>
 
 <p>
-  <a href="https://github.com/zxfccmm4/tamio/releases/latest"><img src="https://img.shields.io/github/v/release/zxfccmm4/tamio?style=flat-square&color=007AFF&label=Release" alt="最新版本" /></a>
+  <a href="https://github.com/wedfkewn/tamio-app/releases/latest"><img src="https://img.shields.io/github/v/release/wedfkewn/tamio-app?style=flat-square&color=007AFF&label=Release" alt="最新版本" /></a>
   <img src="https://img.shields.io/badge/Platform-iOS%2017%2B%20%7C%20iPadOS%2017%2B%20%7C%20macOS%2014%2B-1C1C1E?style=flat-square" alt="支持平台" />
   <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6.0" />
-  <a href="https://github.com/zxfccmm4/tamio/actions/workflows/ios.yml"><img src="https://img.shields.io/github/actions/workflow/status/zxfccmm4/tamio/ios.yml?style=flat-square&label=CI" alt="CI 状态" /></a>
+  <a href="https://github.com/wedfkewn/tamio-app/actions/workflows/ios.yml"><img src="https://img.shields.io/github/actions/workflow/status/wedfkewn/tamio-app/ios.yml?style=flat-square&label=CI" alt="CI 状态" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-34C759?style=flat-square" alt="MIT 协议" /></a>
 </p>
 
@@ -33,7 +33,7 @@
 Tamio 是一款基于 **Swift 6 / SwiftUI** 打造的苹果全平台原生 SSH 客户端与 AI 运维工作台，融合了 GPU 加速的 **Ghostty** 终端、无 Agent 实时服务器监控、**NASA 3D 地球**集群仪表盘、双栏 **SFTP**、端到端加密 **iCloud 同步**、跨端 **AES-256-GCM 备份**，以及基于 Tamio **MCP** 引擎的应用内 **AI 集群助手**。
 
 > [!NOTE]
-> **二次开发说明**：本仓库（`zxfccmm4/tamio`）基于 **[missuo/tamio](https://github.com/missuo/tamio)**（MIT）进行持续二次开发，完整保留原有 macOS 架构、共享 `Foundation/` 模块及上游提交历史，并将 **`TamioMobile`（iOS 17+ / iPadOS）** 与 **原生 `Tamio`（macOS 14+）** 推进至全功能对齐。
+> **二次开发说明**：本仓库（`wedfkewn/tamio-app`）基于 **[zxfccmm4/tamio](https://github.com/zxfccmm4/tamio)**（其本身是 **[missuo/tamio](https://github.com/missuo/tamio)**（MIT）的持续二次开发分支）构建，完整保留原有 macOS 架构、共享 `Foundation/` 模块及上游提交历史，并将 **`TamioMobile`（iOS 17+ / iPadOS）** 与 **原生 `Tamio`（macOS 14+）** 推进至全功能对齐。谨此致谢上游。
 
 ---
 
@@ -88,7 +88,7 @@ Tamio 是一款基于 **Swift 6 / SwiftUI** 打造的苹果全平台原生 SSH �
 
 ## 安装下载
 
-每次推送 `v*` 正式版本标签（或手动触发工作流）都会自动构建并发布双端安装包到 **[GitHub Releases](https://github.com/zxfccmm4/tamio/releases/latest)**：
+每次推送 `v*` 正式版本标签（或手动触发工作流）都会自动构建并发布双端安装包到 **[GitHub Releases](https://github.com/wedfkewn/tamio-app/releases/latest)**：
 
 | 平台 | 安装包 | 安装说明 |
 | :--- | :--- | :--- |
@@ -113,8 +113,8 @@ Tamio 是一款基于 **Swift 6 / SwiftUI** 打造的苹果全平台原生 SSH �
 ### macOS（`Tamio`）
 
 ```sh
-git clone https://github.com/zxfccmm4/tamio.git
-cd tamio
+git clone https://github.com/wedfkewn/tamio-app.git
+cd tamio-app
 
 # Debug 本地构建（ad-hoc 签名；默认仅构建宿主架构，设 UNIVERSAL=1 可构建通用二进制）
 bash Workflow/Scripts/build-macos.sh
@@ -174,6 +174,7 @@ swift test --package-path Foundation/MachineStatusView
 
 ## 致谢与上游渊源
 
+- **[zxfccmm4/tamio](https://github.com/zxfccmm4/tamio)** — 本仓库所基于的 Tamio 上游分支仓库（iOS/iPadOS 对齐、AI 集群助手与 MCP 生态）
 - **[missuo/tamio](https://github.com/missuo/tamio)** — Tamio 上游项目（macOS 客户端、`TamioModule`、`TamioTerminal`、`MachineStatus`、`CloudSync` 与 MCP 服务）
 - **[owngoal-dev/iGhostVT](https://github.com/owngoal-dev/iGhostVT)** — 移动端 Ghostty 交互、查找栏、快捷指令与 Ghost Remote 灵感来源（MIT）
 - **[mizorewww/catussh](https://github.com/mizorewww/catussh)** & **[Lakr233/Rayon](https://github.com/Lakr233/Rayon)** — 早期 SSH 架构基础

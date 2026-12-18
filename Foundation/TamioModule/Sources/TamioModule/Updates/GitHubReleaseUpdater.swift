@@ -48,7 +48,7 @@ public struct GitHubReleaseInfo: Equatable, Sendable {
 }
 
 public enum GitHubReleaseUpdater {
-    public static let defaultRepository = "zxfccmm4/tamio"
+    public static let defaultRepository = "wedfkewn/tamio-app"
 
     private static let isoLock = NSLock()
     private nonisolated(unsafe) static let iso8601Formatter = ISO8601DateFormatter()

@@ -18,7 +18,7 @@ for (const pathname of ['/download', '/download/']) {
   test(`${pathname} redirects to the official latest release`, async () => {
     const response = await worker.fetch(new Request(`https://tamio.sh${pathname}?from=nav`), noAssets);
     assert.equal(response.status, 302);
-    assert.equal(response.headers.get('Location'), 'https://github.com/missuo/tamio/releases/latest');
+    assert.equal(response.headers.get('Location'), 'https://github.com/wedfkewn/tamio-app/releases/latest');
   });
 }
 

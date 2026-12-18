@@ -83,7 +83,7 @@ public enum WhatsNewCatalog {
     }
 
     public static func releaseNotesURL(for version: String = currentAppVersion) -> URL {
-        URL(string: "https://github.com/zxfccmm4/tamio/releases/tag/v\(version)")!
+        URL(string: "https://github.com/wedfkewn/tamio-app/releases/tag/v\(version)")!
     }
 
     public static func currentRelease(for version: String = currentAppVersion) -> WhatsNewRelease {

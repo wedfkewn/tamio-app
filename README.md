@@ -11,10 +11,10 @@
 </p>
 
 <p>
-  <a href="https://github.com/zxfccmm4/tamio/releases/latest"><img src="https://img.shields.io/github/v/release/zxfccmm4/tamio?style=flat-square&color=007AFF&label=Release" alt="Latest Release" /></a>
+  <a href="https://github.com/wedfkewn/tamio-app/releases/latest"><img src="https://img.shields.io/github/v/release/wedfkewn/tamio-app?style=flat-square&color=007AFF&label=Release" alt="Latest Release" /></a>
   <img src="https://img.shields.io/badge/Platform-iOS%2017%2B%20%7C%20iPadOS%2017%2B%20%7C%20macOS%2014%2B-1C1C1E?style=flat-square" alt="Platform" />
   <img src="https://img.shields.io/badge/Swift-6.0-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift 6.0" />
-  <a href="https://github.com/zxfccmm4/tamio/actions/workflows/ios.yml"><img src="https://img.shields.io/github/actions/workflow/status/zxfccmm4/tamio/ios.yml?style=flat-square&label=CI" alt="CI Status" /></a>
+  <a href="https://github.com/wedfkewn/tamio-app/actions/workflows/ios.yml"><img src="https://img.shields.io/github/actions/workflow/status/wedfkewn/tamio-app/ios.yml?style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-34C759?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -33,7 +33,7 @@
 Tamio is a native **Swift 6 / SwiftUI** SSH client and AI-powered fleet operations workspace built for Apple platforms — combining a GPU-accelerated **Ghostty** terminal, agentless live server monitoring, a **NASA 3D Globe** fleet dashboard, dual-pane **SFTP**, end-to-end encrypted **iCloud sync**, cross-platform **AES-256-GCM backups**, and an in-app **AI Fleet Assistant** powered by Tamio's **MCP** engine.
 
 > [!NOTE]
-> **Upstream Lineage**: `zxfccmm4/tamio` is an active secondary development fork of **[missuo/tamio](https://github.com/missuo/tamio)** (MIT). All original macOS architecture, shared `Foundation/` packages, and upstream history are preserved while bringing **`TamioMobile` (iOS 17+ / iPadOS)** and **native `Tamio` (macOS 14+)** to full feature parity.
+> **Upstream Lineage**: `wedfkewn/tamio-app` is a personal build of **[zxfccmm4/tamio](https://github.com/zxfccmm4/tamio)** — an active secondary development fork of **[missuo/tamio](https://github.com/missuo/tamio)** (MIT) — with its own release channel. All original macOS architecture, shared `Foundation/` packages, and upstream history are preserved. Many thanks to both upstream projects.
 
 ---
 
@@ -88,7 +88,7 @@ Tamio is a native **Swift 6 / SwiftUI** SSH client and AI-powered fleet operatio
 
 ## Install
 
-Every `v*` release tag (or manual workflow run) automatically builds and publishes both packages to **[GitHub Releases](https://github.com/zxfccmm4/tamio/releases/latest)**:
+Every `v*` release tag (or manual workflow run) automatically builds and publishes both packages to **[GitHub Releases](https://github.com/wedfkewn/tamio-app/releases/latest)**:
 
 | Platform | Package | Installation |
 | :--- | :--- | :--- |
@@ -113,8 +113,8 @@ Requires **Xcode 26+** and **Swift 6**.
 ### macOS (`Tamio`)
 
 ```sh
-git clone https://github.com/zxfccmm4/tamio.git
-cd tamio
+git clone https://github.com/wedfkewn/tamio-app.git
+cd tamio-app
 
 # Debug build (ad-hoc signed; defaults to host arch, set UNIVERSAL=1 for universal)
 bash Workflow/Scripts/build-macos.sh
@@ -174,6 +174,7 @@ After editing `project.yml`, regenerate the project with `cd Application/Tamio &
 
 ## Credits & Upstream Lineage
 
+- **[zxfccmm4/tamio](https://github.com/zxfccmm4/tamio)** — Upstream Tamio fork this repository is built on (iOS/iPadOS parity, AI Fleet Assistant, MCP ecosystem)
 - **[missuo/tamio](https://github.com/missuo/tamio)** — Upstream Tamio project (macOS app, `TamioModule`, `TamioTerminal`, `MachineStatus`, `CloudSync`, and MCP server)
 - **[owngoal-dev/iGhostVT](https://github.com/owngoal-dev/iGhostVT)** — Ghostty mobile terminal ergonomics, Find Bar, Shortcuts & Ghost Remote inspiration (MIT)
 - **[mizorewww/catussh](https://github.com/mizorewww/catussh)** & **[Lakr233/Rayon](https://github.com/Lakr233/Rayon)** — Original SSH foundation

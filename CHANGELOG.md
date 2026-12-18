@@ -13,6 +13,12 @@ the user. To release, rename that heading to the version and date
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-18
+
+### Changed
+- **The app now belongs to `wedfkewn/tamio-app`.** Every repository, release, issue, contributor and update-feed link — the About and Settings pages on macOS and iOS, the macOS Sparkle feed, the shared GitHub release updater, the agent skill prompt, README and the website — now points to `wedfkewn/tamio-app`, and the in-app credits read `wedfkewn`.
+- **Upstream credits are explicit.** The About pages (Acknowledgements) and README thank the upstream fork `zxfccmm4/tamio` as well as the original `missuo/tamio`, and the upstream copyright notices in LICENSE / EULA are kept.
+
 ## [0.10.1] - 2026-12-18
 
 ### Fixed
