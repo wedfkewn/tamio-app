@@ -54,11 +54,11 @@ final class MonitorHistoryStoreTests: XCTestCase {
         }
         history.prune(olderThan: Date(timeIntervalSince1970: 300))
         XCTAssertEqual(history.timestamps.count, 5)
-        XCTAssertEqual(history.cpuTemperature.first, 5)
+        XCTAssertEqual(history.cpuTemperature.first ?? nil, 5)
         XCTAssertEqual(history.cpu.count, 5)
         history.prune(olderThan: .distantPast, capacity: 2)
         XCTAssertEqual(history.timestamps.count, 2)
-        XCTAssertEqual(history.cpuTemperature.last, 9)
+        XCTAssertEqual(history.cpuTemperature.last ?? nil, 9)
     }
 
     func testStoreRoundTripsThroughDisk() {

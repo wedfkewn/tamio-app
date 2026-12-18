@@ -10,7 +10,7 @@ import MachineStatus
 import XCTest
 
 final class MonitorAlertTests: XCTestCase {
-    private func status(cpu: Float, memoryPercent: Double, diskPercent: Float, temperature: Double?) -> ServerStatus {
+    private func makeStatus(cpu: Float, memoryPercent: Double, diskPercent: Float, temperature: Double?) -> ServerStatus {
         let status = ServerStatus()
         status.processor = .init(summary: .init(system: 0, user: cpu, iowait: 0, nice: 0, sum: cpu), cores: [:])
         let total = 1000.0
@@ -23,14 +23,14 @@ final class MonitorAlertTests: XCTestCase {
 
     func testEvaluateReturnsOneAlertPerCrossedThreshold() {
         let thresholds = MonitorThresholds(cpuPercent: 80, memoryPercent: 70, diskPercent: 90, cpuTemperatureCelsius: 75)
-        let alerts = MonitorAlertEvaluator.evaluate(status: status(cpu: 92, memoryPercent: 75, diskPercent: 50, temperature: 80), thresholds: thresholds)
+        let alerts = MonitorAlertEvaluator.evaluate(status: makeStatus(cpu: 92, memoryPercent: 75, diskPercent: 50, temperature: 80), thresholds: thresholds)
         XCTAssertEqual(Set(alerts.map(\.metric)), [.cpu, .memory, .temperature])
         XCTAssertEqual(alerts.first(where: { $0.metric == .cpu })?.value ?? 0, 92, accuracy: 0.001)
         XCTAssertFalse(alerts.contains { $0.metric == .disk })
     }
 
     func testNoAlertsBelowThresholdsOrWhenDisabled() {
-        let status = status(cpu: 10, memoryPercent: 10, diskPercent: 10, temperature: 40)
+        let status = makeStatus(cpu: 10, memoryPercent: 10, diskPercent: 10, temperature: 40)
         XCTAssertTrue(MonitorAlertEvaluator.evaluate(status: status, thresholds: MonitorThresholds(cpuPercent: 80)).isEmpty)
         XCTAssertTrue(MonitorAlertEvaluator.evaluate(status: status, thresholds: MonitorThresholds()).isEmpty)
         XCTAssertFalse(MonitorThresholds().isEnabled)
@@ -40,7 +40,7 @@ final class MonitorAlertTests: XCTestCase {
     func testTemperatureAlertNeedsAReading() {
         let thresholds = MonitorThresholds(cpuTemperatureCelsius: 50)
         // No extended reading at all: unknown, not a made-up zero.
-        let noExtended = status(cpu: 1, memoryPercent: 1, diskPercent: 1, temperature: nil)
+        let noExtended = makeStatus(cpu: 1, memoryPercent: 1, diskPercent: 1, temperature: nil)
         noExtended.extended = nil
         XCTAssertTrue(MonitorAlertEvaluator.evaluate(status: noExtended, thresholds: thresholds).isEmpty)
     }

@@ -30,7 +30,7 @@ public struct MonitorThresholds: Codable, Equatable, Sendable {
 }
 
 public struct MonitorAlert: Identifiable, Equatable, Sendable {
-    public enum Metric: String, Sendable, CaseIterable {
+    public enum Metric: String, Sendable, CaseIterable, Hashable {
         case cpu
         case memory
         case disk
