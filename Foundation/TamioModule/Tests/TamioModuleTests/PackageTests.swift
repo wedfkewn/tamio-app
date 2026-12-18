@@ -42,13 +42,14 @@ final class PackageTests: XCTestCase {
         XCTAssertEqual(pacman[0].version, "5.1.016-1")
         XCTAssertTrue(PackageParser.parsePacmanQuery("").isEmpty)
 
-        let rpm = PackageParser.parseRPMQuery("bash\t5.1.8-6.el9\nkernel\t5.14.0-1.el9\n")
-        XCTAssertEqual(rpm.map(\.name), ["bash", "kernel"])
-        XCTAssertEqual(rpm[1].version, "5.14.0-1.el9")
+        let rpmText = "bash\t5.1.8-6.el9\nkernel\t5.14.0-1.el9\n"
+        let fedoraPackages = PackageParser.parseRPMQuery(rpmText)
+        XCTAssertEqual(fedoraPackages.map(\.name), ["bash", "kernel"])
+        XCTAssertEqual(fedoraPackages[1].version, "5.14.0-1.el9")
 
         XCTAssertEqual(PackageParser.parseInstalled(.apt, dpkg).count, 3)
         XCTAssertEqual(PackageParser.parseInstalled(.pacman, "bash 5.1\n").count, 1)
-        XCTAssertEqual(PackageParser.parseInstalled(.dnf, rpm).count, 2)
+        XCTAssertEqual(PackageParser.parseInstalled(.dnf, rpmText).count, 2)
     }
 
     func testUpgradableListings() {
