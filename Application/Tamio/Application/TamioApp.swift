@@ -52,6 +52,9 @@ struct TamioApp: App {
             AgentBridge.shared.start()
             // Release builds look for new versions (Sparkle) once a day.
             UpdateCenter.shared.start()
+            // Wi-Fi / VPN handovers drop sockets: reconnect dropped terminals.
+            NetworkPathWatcher.shared.start()
+            TerminalManager.shared.startNetworkRecovery()
         }
 
         NSLog("static main completed")

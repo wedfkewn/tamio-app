@@ -18,6 +18,34 @@ class TerminalManager: ObservableObject {
 
     @Published var sessionContexts: [Context] = []
 
+    private var networkPathObserver: NSObjectProtocol?
+
+    /// After a network handover the OS drops existing sockets: reconnect
+    /// remote terminals that are closed but still wanted. Wi-Fi ↔ cellular
+    /// and VPN changes are reported by the shared NetworkPathWatcher.
+    func startNetworkRecovery() {
+        guard networkPathObserver == nil else { return }
+        networkPathObserver = NotificationCenter.default.addObserver(
+            forName: NetworkPathWatcher.pathDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] note in
+            let satisfied = (note.userInfo?[NetworkPathWatcher.isSatisfiedKey] as? Bool) ?? true
+            guard satisfied else { return }
+            MainActor.assumeIsolated {
+                self?.reconnectDroppedSessions()
+            }
+        }
+    }
+
+    /// Reconnects the remote sessions that are closed (dropped, waiting for
+    /// the user) but were not destroyed. A local shell is left alone.
+    func reconnectDroppedSessions() {
+        for context in sessionContexts where context.closed && !context.destroyedSession && context.remoteType != .local {
+            context.reconnect()
+        }
+    }
+
     func createSession(
         withMachineObject machine: RDMachine,
         force: Bool = false,

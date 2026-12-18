@@ -3,15 +3,15 @@
 //  TamioMobile
 //
 //  Mobile reliability primitives inspired by iGhostVT (MIT):
-//  - NetworkPathWatcher: detects Wi-Fi / cellular handovers with settle delay
-//    so dropped SSH/Ghost Remote sessions recover promptly.
 //  - BackgroundGraceController: requests a standard UIKit background task
 //    while sessions are active so brief app switches keep TCP sockets alive.
 //  - KeepAwakeController: prevents auto-lock while an active terminal is visible.
 //
+//  NetworkPathWatcher (Wi-Fi / cellular handover detection) moved to
+//  TamioModule so the macOS app can use it too.
+//
 
 import Foundation
-import Network
 import TamioAssistant
 import UIKit
 
@@ -25,65 +25,6 @@ enum MobileTerminalPreferences {
 
     static var autoReconnect: Bool {
         UserDefaults.standard.object(forKey: autoReconnectKey) as? Bool ?? true
-    }
-}
-
-final class NetworkPathWatcher: @unchecked Sendable {
-    static let shared = NetworkPathWatcher()
-
-    static let pathDidChange = Notification.Name("sb.moe.tamio.network-path-changed")
-    static let isSatisfiedKey = "isSatisfied"
-
-    private let monitor = NWPathMonitor()
-    private let queue = DispatchQueue(label: "sb.moe.tamio.network-path")
-    private let lock = NSLock()
-    private var satisfied = true
-    private var signature: String?
-    private var settleGeneration = 0
-    private static let settleDelay: TimeInterval = 0.4
-
-    var isSatisfied: Bool {
-        lock.withLock { satisfied }
-    }
-
-    private init() {}
-
-    func start() {
-        lock.withLock {
-            guard monitor.pathUpdateHandler == nil else { return }
-            monitor.pathUpdateHandler = { [weak self] path in
-                self?.pathChanged(path)
-            }
-            monitor.start(queue: queue)
-        }
-    }
-
-    private func pathChanged(_ path: NWPath) {
-        let isSatisfied = path.status == .satisfied
-        let signature = isSatisfied
-            ? path.availableInterfaces.map(\.name).joined(separator: ",")
-            : "unsatisfied"
-        let previous = lock.withLock { () -> String? in
-            defer {
-                self.signature = signature
-                satisfied = isSatisfied
-            }
-            return self.signature
-        }
-        guard let previous, previous != signature else { return }
-        settleGeneration += 1
-        let generation = settleGeneration
-        queue.asyncAfter(deadline: .now() + Self.settleDelay) { [weak self] in
-            guard let self, settleGeneration == generation else { return }
-            let settled = self.isSatisfied
-            DispatchQueue.main.async {
-                NotificationCenter.default.post(
-                    name: Self.pathDidChange,
-                    object: nil,
-                    userInfo: [Self.isSatisfiedKey: settled]
-                )
-            }
-        }
     }
 }
 
