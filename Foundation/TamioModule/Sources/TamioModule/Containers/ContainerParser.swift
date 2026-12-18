@@ -29,6 +29,42 @@ public enum ContainerParser {
         return .unknown
     }
 
+    // MARK: - Errors
+
+    /// A CLI error printed instead of a table: daemon unreachable, socket
+    /// permission denied, CLI missing. The caller turns this into "could not
+    /// ask" (nil) instead of an empty list, so "no containers" is never shown
+    /// when the engine simply could not be reached.
+    public static func engineError(in output: String) -> String? {
+        for raw in output.split(whereSeparator: \.isNewline) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+            let lower = line.lowercased()
+            for marker in errorMarkers where lower.hasPrefix(marker) { return line }
+        }
+        return nil
+    }
+
+    private static let errorMarkers = [
+        "error response from daemon",
+        "cannot connect to the docker daemon",
+        "is the docker daemon running",
+        "permission denied",
+        "got permission denied",
+        "error:",
+        "error: ",
+        "unable to connect",
+        "connection refused",
+        "no such file or directory",
+        "command not found",
+        "docker: ",
+        "podman: ",
+        "emulate docker cli",
+        "must be run as root",
+        "you are not root",
+        "error during connect",
+    ]
+
     // MARK: - Lists
 
     /// `<engine> ps -a --format '{{.ID}}\t{{.Names}}\t{{.Image}}\t{{.State}}\t{{.Status}}\t{{.Ports}}'`
