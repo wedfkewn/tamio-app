@@ -70,7 +70,7 @@
 
 ## 测试
 
-新增 `Foundation/TamioModule/Tests/TamioModuleTests/Phase5NetworkTests.swift`（26 个用例）：
+新增 `Foundation/TamioModule/Tests/TamioModuleTests/Phase5NetworkTests.swift`（19 个用例）：
 IPv4 / Tailscale / MagicDNS / hostname 规则、端点持久化与候选、主地址类型推断、选择存储过期与
 resolver 生效条件、自动选择（本地监听端口）、Tailscale 解析 / 导入 / API 客户端 mock、
 DNS（localhost）、端口测试、probe 命令校验与引号、远程网络信息两种输出、本机接口、诊断报告形状。
