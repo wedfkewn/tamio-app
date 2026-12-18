@@ -87,6 +87,9 @@ struct NetworkToolsView: View {
             probeTarget = machine.remoteAddress
             localSnapshot = LocalNetworkInfo.snapshot()
         }
+        .onDisappear {
+            latencyCenter.stop(machineID: machineID)
+        }
     }
 
     // MARK: Addresses
@@ -344,6 +347,9 @@ struct NetworkToolsView: View {
             }
             .disabled(diagnosing)
             if let report {
+                Text(String(format: String(localized: "Target: %@"), report.target))
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
                 ForEach(report.steps) { step in
                     HStack(alignment: .top, spacing: 8) {
                         Image(systemName: stepIcon(step.state))
@@ -369,7 +375,7 @@ struct NetworkToolsView: View {
         } header: {
             Text("SSH Connection Diagnosis")
         } footer: {
-            Text("Checks DNS resolution, the TCP handshake, the host key on file and a real sign-in, in that order.")
+            Text("Checks DNS resolution, the TCP handshake, the host key on file and a real sign-in, in that order — all against the same address a connection would dial.")
         }
     }
 

@@ -291,11 +291,11 @@ final class Phase5NetworkTests: XCTestCase {
             SSHDiagnosticStep(id: "tcp", title: "TCP connection", state: .failed, detail: "timed out"),
             SSHDiagnosticStep(id: "auth", title: "Sign-in", state: .skipped, detail: "skipped"),
         ]
-        let report = SSHDiagnosticReport(steps: steps, diagnosis: SSHErrorClassifier.diagnose("connection timed out"))
+        let report = SSHDiagnosticReport(target: "example.com:22", steps: steps, diagnosis: SSHErrorClassifier.diagnose("connection timed out"))
         XCTAssertFalse(report.passed)
         XCTAssertEqual(report.failedStep?.id, "tcp")
         XCTAssertEqual(report.diagnosis?.category, .timedOut)
-        let ok = SSHDiagnosticReport(steps: [steps[0]], diagnosis: nil)
+        let ok = SSHDiagnosticReport(target: "example.com:22", steps: [steps[0]], diagnosis: nil)
         XCTAssertTrue(ok.passed)
     }
 

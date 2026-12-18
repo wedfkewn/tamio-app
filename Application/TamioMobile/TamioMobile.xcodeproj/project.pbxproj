@@ -865,6 +865,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID confirms it is you before a sensitive step or unlocking Tamio.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 wedfkewn. Based on Tamio (zxfccmm4/tamio, missuo/tamio): © 2026 MOE AI LLC, © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Tamio connects to servers on your local network, such as a Mac or NAS on the same Wi-Fi.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = YES;
@@ -1049,6 +1050,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Face ID confirms it is you before a sensitive step or unlocking Tamio.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 wedfkewn. Based on Tamio (zxfccmm4/tamio, missuo/tamio): © 2026 MOE AI LLC, © 2022 Lakr Aream, © 2026 mizorewww and catussh contributors.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Tamio connects to servers on your local network, such as a Mac or NAS on the same Wi-Fi.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UIApplicationSupportsMultipleScenes = YES;

@@ -107013,6 +107013,74 @@
           }
         }
       }
+    },
+    "Target: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目標：%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ターゲット：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대상: %@"
+          }
+        }
+      }
+    },
+    "Checks DNS resolution, the TCP handshake, the host key on file and a real sign-in, in that order — all against the same address a connection would dial." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checks DNS resolution, the TCP handshake, the host key on file and a real sign-in, in that order — all against the same address a connection would dial."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依次检查 DNS 解析、TCP 握手、已保存的主机密钥和一次真实登录，全部针对连接实际拨号的同一地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依序檢查 DNS 解析、TCP 握手、已儲存的主機金鑰和一次真實登入，全部針對連線實際撥號的同一地址。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 解決、TCP ハンドシェイク、保存済みのホストキー、実際のサインインを順に確認します。すべて接続が実際に接続する同一のアドレスが対象です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 확인, TCP 핸드셰이크, 저장된 호스트 키, 실제 로그인을 순서대로 확인합니다. 모두 연결이 실제로 접속하는 동일한 주소를 대상으로 합니다."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

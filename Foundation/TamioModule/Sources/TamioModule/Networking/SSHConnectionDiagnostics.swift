@@ -32,8 +32,17 @@ public struct SSHDiagnosticStep: Equatable, Identifiable, Sendable {
 }
 
 public struct SSHDiagnosticReport: Equatable, Sendable {
+    /// The address every step ran against — the auto-selected endpoint when
+    /// one is on file, else the server's main address.
+    public let target: String
     public let steps: [SSHDiagnosticStep]
     public let diagnosis: SSHErrorDiagnosis?
+
+    public init(target: String, steps: [SSHDiagnosticStep], diagnosis: SSHErrorDiagnosis?) {
+        self.target = target
+        self.steps = steps
+        self.diagnosis = diagnosis
+    }
 
     public var passed: Bool { !steps.contains { $0.state == .failed } }
     public var failedStep: SSHDiagnosticStep? { steps.first { $0.state == .failed } }
@@ -42,11 +51,25 @@ public struct SSHDiagnosticReport: Equatable, Sendable {
 public enum SSHConnectionDiagnostics {
     private static let skippedDetail = String(localized: "Skipped because the previous step failed.")
 
+    /// Formats an address for the report. IPv6 literals are bracketed so
+    /// host and port cannot be confused.
+    public static func targetDescription(host: String, port: Int) -> String {
+        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.contains(":") && !trimmed.hasPrefix("[") { return "[\(trimmed)]:\(port)" }
+        return "\(trimmed):\(port)"
+    }
+
     /// Runs the four checks in order. Blocking: call it on a background queue.
     /// A failed step stops the chain and the rest are marked skipped.
+    ///
+    /// All four steps use the same dial target as a real connection
+    /// (`MachineEndpointResolver.dialTarget`), so an auto-selected endpoint
+    /// is what gets tested and what the report names.
     public static func run(machine: RDMachine, identity: RDIdentity? = nil, timeout: TimeInterval = 8) -> SSHDiagnosticReport {
-        let host = machine.remoteAddress.trimmingCharacters(in: .whitespacesAndNewlines)
-        let port = Int(machine.remotePort.trimmingCharacters(in: .whitespaces)) ?? 22
+        let dialTarget = MachineEndpointResolver.dialTarget(for: machine)
+        let host = dialTarget.host.trimmingCharacters(in: .whitespacesAndNewlines)
+        let port = Int(dialTarget.port.trimmingCharacters(in: .whitespaces)) ?? 22
+        let target = targetDescription(host: host, port: port)
 
         var steps: [SSHDiagnosticStep] = []
         func skipped(_ id: String, _ title: String) -> SSHDiagnosticStep {
@@ -61,7 +84,7 @@ public enum SSHConnectionDiagnostics {
             steps.append(skipped("tcp", String(localized: "TCP connection")))
             steps.append(skipped("hostkey", String(localized: "Host key")))
             steps.append(skipped("auth", String(localized: "Sign-in")))
-            return SSHDiagnosticReport(steps: steps, diagnosis: SSHErrorClassifier.diagnose("could not resolve host"))
+            return SSHDiagnosticReport(target: target, steps: steps, diagnosis: SSHErrorClassifier.diagnose("could not resolve host"))
         }
         var dnsDetail = lookup.addresses.joined(separator: ", ")
         if let canonical = lookup.canonicalName { dnsDetail += " (\(canonical))" }
@@ -73,7 +96,7 @@ public enum SSHConnectionDiagnostics {
             steps.append(SSHDiagnosticStep(id: "tcp", title: String(localized: "TCP connection"), state: .failed, detail: detail))
             steps.append(skipped("hostkey", String(localized: "Host key")))
             steps.append(skipped("auth", String(localized: "Sign-in")))
-            return SSHDiagnosticReport(steps: steps, diagnosis: SSHErrorClassifier.diagnose("connection timed out"))
+            return SSHDiagnosticReport(target: target, steps: steps, diagnosis: SSHErrorClassifier.diagnose("connection timed out"))
         }
         steps.append(SSHDiagnosticStep(id: "tcp", title: String(localized: "TCP connection"), state: .passed,
                                        detail: String(format: String(localized: "Connected in %lld ms."), Int64(milliseconds.rounded()))))
@@ -92,7 +115,8 @@ public enum SSHConnectionDiagnostics {
 
         // 4. Sign-in: a real connect + authenticate attempt.
         let resolvedIdentity = identity ?? TamioStore.shared.workerAssociatedIdentity(for: machine)
-        let shell = NSRemoteShell.configured(for: machine, timeout: NSNumber(value: timeout))
+        let shell = NSRemoteShell.configured(host: host, port: String(port), timeout: NSNumber(value: timeout))
+            .setupProxyCommand(machine.proxyCommand)
         let outcome = shell.connectAndAuthenticate(identity: resolvedIdentity, autoIdentities: TamioStore.shared.workerIdentitiesForAutoAuth, for: machine)
         switch outcome {
         case .success:
@@ -101,18 +125,18 @@ public enum SSHConnectionDiagnostics {
                                            detail: String(format: String(localized: "Signed in as %@."), user)))
             shell.requestDisconnectAndWait()
             shell.destroyPermanently()
-            return SSHDiagnosticReport(steps: steps, diagnosis: nil)
+            return SSHDiagnosticReport(target: target, steps: steps, diagnosis: nil)
         case .connectFailed:
             let reason = shell.hostKeyRefusal ?? shell.getLastError() ?? String(localized: "The connection failed.")
             steps.append(SSHDiagnosticStep(id: "auth", title: String(localized: "Sign-in"), state: .failed, detail: reason))
             shell.destroyPermanently()
-            return SSHDiagnosticReport(steps: steps, diagnosis: SSHErrorClassifier.diagnose(reason))
+            return SSHDiagnosticReport(target: target, steps: steps, diagnosis: SSHErrorClassifier.diagnose(reason))
         case .authenticateFailed:
             let reason = shell.getLastError() ?? String(localized: "The server refused the sign-in.")
             steps.append(SSHDiagnosticStep(id: "auth", title: String(localized: "Sign-in"), state: .failed, detail: reason))
             shell.requestDisconnectAndWait()
             shell.destroyPermanently()
-            return SSHDiagnosticReport(steps: steps, diagnosis: SSHErrorClassifier.diagnose(reason))
+            return SSHDiagnosticReport(target: target, steps: steps, diagnosis: SSHErrorClassifier.diagnose(reason))
         }
     }
 }
