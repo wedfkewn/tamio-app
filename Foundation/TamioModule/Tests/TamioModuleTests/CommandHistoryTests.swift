@@ -53,6 +53,61 @@ final class TerminalInputLineTrackerTests: XCTestCase {
     }
 }
 
+final class SecretPromptGateTests: XCTestCase {
+    func testAnOrdinaryPromptIsNotASecretPrompt() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("kk@server:~$ ")
+        XCTAssertFalse(gate.isAwaitingSecret)
+        XCTAssertFalse(gate.noteInput("ls\r"))
+    }
+
+    func testSudoPasswordPromptSwallowsTheTypedPassword() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("[sudo] password for kk: ")
+        XCTAssertTrue(gate.isAwaitingSecret)
+        XCTAssertTrue(gate.noteInput("hunter2"), "the password is not a command")
+        XCTAssertTrue(gate.noteInput("\r"))
+        XCTAssertFalse(gate.isAwaitingSecret, "Return answers the prompt")
+        XCTAssertFalse(gate.noteInput("ls\r"), "the next line is an ordinary command again")
+    }
+
+    func testPassphrasePromptSurvivesColourSequences() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("\u{1B}[1;31mEnter passphrase for key '/Users/kk/.ssh/id_ed25519': \u{1B}[0m")
+        XCTAssertTrue(gate.isAwaitingSecret)
+        let cjk = SecretPromptGate.visible("\u{1B}]0;title\u{07}请输入密码：")
+        XCTAssertEqual(cjk, "请输入密码：")
+    }
+
+    func testTheSamePromptInOtherLanguages() {
+        for prompt in ["请输入密码：", "密碼：", "パスワード:", "비밀번호:"] {
+            var gate = SecretPromptGate()
+            gate.noteOutput(prompt)
+            XCTAssertTrue(gate.isAwaitingSecret, prompt)
+        }
+    }
+
+    func testOutputThatEndedInANewlineIsNotAPrompt() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("Password:\n")
+        XCTAssertFalse(gate.isAwaitingSecret)
+    }
+
+    func testOnlyTheLastLineCounts() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("Password: \nkk@server:~$ ")
+        XCTAssertFalse(gate.isAwaitingSecret)
+    }
+
+    func testCtrlCAbandonsTheSecretPrompt() {
+        var gate = SecretPromptGate()
+        gate.noteOutput("Password: ")
+        XCTAssertTrue(gate.noteInput("\u{03}"))
+        XCTAssertFalse(gate.isAwaitingSecret)
+        XCTAssertFalse(gate.noteInput("echo ok\r"))
+    }
+}
+
 @MainActor
 final class CommandHistoryStoreTests: XCTestCase {
     private let machine = UUID()
@@ -116,6 +171,10 @@ final class CommandHistoryStoreTests: XCTestCase {
         let id = try XCTUnwrap(store.history(for: machine).first { $0.command == "a" }?.id)
         store.remove(id)
         XCTAssertEqual(store.history(for: machine).map(\.command), ["b"])
+    }
+
+    func testTheSharedHistoryIsMemoryOnly() {
+        XCTAssertFalse(CommandHistoryStore.shared.persistsToDisk, "typed input, which can include secrets, must not be written to disk by default")
     }
 
     func testPersistenceRoundTrip() throws {

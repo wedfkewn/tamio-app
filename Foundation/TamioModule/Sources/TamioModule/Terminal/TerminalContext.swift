@@ -186,6 +186,9 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
     /// Rebuilds the command line the user types, for the client-side
     /// command history. Guarded by `bufferAccessLock`.
     private var inputLineTracker = TerminalInputLineTracker()
+    /// True while the terminal is asking for a password or passphrase; what
+    /// is typed then is never a command. Guarded by `bufferAccessLock`.
+    private var secretPromptGate = SecretPromptGate()
 
     public func getBuffer() -> String {
         bufferAccessLock.lock()
@@ -199,7 +202,15 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
         guard !closed else { return }
         bufferAccessLock.lock()
         _dataBuffer += str
-        let completedCommands = inputLineTracker.feed(str)
+        let completedCommands: [String]
+        if secretPromptGate.noteInput(str) {
+            // Typed into a password-style prompt: drop the line rather than
+            // keep a secret, or part of one, in the command history.
+            inputLineTracker = TerminalInputLineTracker()
+            completedCommands = []
+        } else {
+            completedCommands = inputLineTracker.feed(str)
+        }
         bufferAccessLock.unlock()
         if remoteType == .machine, !completedCommands.isEmpty {
             let machineID = machine.id
@@ -505,6 +516,9 @@ open class TerminalContext: ObservableObject, Identifiable, Equatable {
     }
 
     private func processOutputMetadata(_ output: String) {
+        bufferAccessLock.lock()
+        secretPromptGate.noteOutput(output)
+        bufferAccessLock.unlock()
         metadataLock.lock()
         let promptReady = promptStateReader.read(output)
         let path = directoryReader.read(output)

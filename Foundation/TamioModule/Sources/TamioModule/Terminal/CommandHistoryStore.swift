@@ -3,9 +3,13 @@
 //  TamioModule
 //
 //  A client-side command history per server: what the user typed in a
-//  terminal (or ran from a snippet), searchable, starrable, and kept in a
-//  small JSON file so it survives a restart. It never reads the remote
-//  shell's history, and it never stores output.
+//  terminal (or ran from a snippet), searchable and starrable. It never
+//  reads the remote shell's history, and it never stores output.
+//
+//  In memory only by default. What is typed into a terminal can include
+//  secrets ("sudo" and the password that follows, passphrases for keys), so
+//  `shared` writes nothing to disk; a caller that wants the history to
+//  survive a restart passes an explicit file URL.
 //
 
 import Foundation
@@ -28,7 +32,10 @@ public struct CommandHistoryEntry: Codable, Equatable, Identifiable, Sendable {
 
 @MainActor
 public final class CommandHistoryStore: ObservableObject {
-    public static let shared = CommandHistoryStore(file: CommandHistoryStore.defaultFile)
+    /// The app-wide store: memory only. Persisting typed input needs a
+    /// deliberate opt-in (`init(file:)`), and a controlled switch in the UI
+    /// that reads the history.
+    public static let shared = CommandHistoryStore(file: nil)
 
     /// Everything recorded, oldest first.
     @Published public private(set) var entries: [CommandHistoryEntry] = []
@@ -44,6 +51,10 @@ public final class CommandHistoryStore: ObservableObject {
         load()
     }
 
+    /// False for the shared in-memory store.
+    public var persistsToDisk: Bool { file != nil }
+
+    /// Where an opt-in store would write. Not used by `shared`.
     public static var defaultFile: URL? {
         guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
         let folder = support.appendingPathComponent(Bundle.main.bundleIdentifier ?? "sb.moe.tamio", isDirectory: true)
