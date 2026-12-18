@@ -76,3 +76,17 @@
 | 在线编辑：保存前 `.bak` 备份、查找替换 `TextFindReplace` | `FileTransferContext+Editing.swift`、`TextFindReplace.swift`、`RemoteFileEditorView.swift` |
 | iOS 分享 / 拖拽 / 权限与压缩界面 | `Application/TamioMobile/.../FileTransfer/{RemoteFileToolsView.swift,FileTransferView.swift}` |
 | 统一命令退出码 `RemoteCommandExit` / `RemoteCommandRunner` | `Foundation/TamioModule/Sources/TamioModule/FileTransfer/RemoteCommandExit.swift` |
+
+## 第五阶段：网络与 Tailscale
+
+| 功能 | 位置 |
+|---|---|
+| Tailscale 地址规则（100.64.0.0/10、`*.ts.net`）、严格 IPv4 与 hostname 校验 | `Foundation/TamioModule/Sources/TamioModule/Networking/NetworkAddressRules.swift` |
+| Tailscale 授权 API 设备列表（Bearer token，失败映射）与设备模型 / 解析 | `Foundation/TamioModule/Sources/TamioModule/Networking/TailscaleAPIClient.swift`、`TailscaleModels.swift` |
+| Tailscale token 存 Keychain；设备一键导入为 SSH 主机（Tailscale IP + MagicDNS 备用） | `Networking/TailscaleTokenStore.swift`、`Networking/TailscaleModels.swift`（`TailscaleImporter`） |
+| 多地址（公网 / 局域网 / Tailscale）：`MachineEndpoint`、`RDMachine.alternateEndpoints`、候选列表 | `Networking/MachineEndpoint.swift`、`Interface/Machine/EditMachineView.swift` |
+| 自动选择最快地址（并发 TCP 探测 + 300 秒选择存储）与 SSH 层接线 | `Networking/AddressSelection.swift`、`Utils/NSRemoteShell+Tamio.swift`、`Interface/Terminal/TerminalManager.swift` |
+| DNS 查询、TCP 端口测试、延迟监控（`LatencyMonitorCenter` → `ConnectionLatencyStore`）、SSH 连接诊断四步 | `Networking/{DNSLookup,PortConnectivity,LatencyMonitorCenter,SSHConnectionDiagnostics}.swift` |
+| 本机网络信息、远程接口 / 路由解析、远程 Ping / Traceroute 命令校验与转义 | `Networking/{LocalNetworkInfo,RemoteNetworkInfo,NetworkProbeCommands}.swift` |
+| iOS Network Tools / Tailscale 页面与服务器菜单入口、Other Addresses 编辑 | `Application/TamioMobile/.../ServerTools/{NetworkToolsView,TailscaleView,ServerToolsView}.swift`、`ServersView.swift` |
+| Mosh 评估（不引入） | `docs/upgrade/phase-5-mosh-eval.md` |

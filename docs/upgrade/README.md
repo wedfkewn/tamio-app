@@ -21,6 +21,8 @@
 - [`phase-2-plan.md`](phase-2-plan.md)：第二阶段（服务器可视化运维）实施计划与逐项交付记录。
 - [`phase-3-plan.md`](phase-3-plan.md)：第三阶段（服务器监控增强）实施计划与逐项交付记录。
 - [`phase-4-plan.md`](phase-4-plan.md)：第四阶段（SFTP 文件管理增强）实施计划与逐项交付记录。
+- [`phase-5-plan.md`](phase-5-plan.md)：第五阶段（网络与 Tailscale）实施计划与逐项交付记录。
+- [`phase-5-mosh-eval.md`](phase-5-mosh-eval.md)：Mosh 支持独立技术评估（结论：不引入）。
 - [`../upstream-sync.md`](../upstream-sync.md)：上游同步机制（变更检测工作流、测试分支、冲突报告）。
 - [`../custom-features.md`](../custom-features.md)：自定义功能清单（合并上游时逐项核对，防止功能丢失）。
 
