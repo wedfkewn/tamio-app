@@ -77,8 +77,8 @@
 
 ## 测试与验证
 
-- 新增 `Foundation/MachineStatus/Tests/MachineStatusTests/ExtendedMetricsTests.swift`（16 个用例）与
-  `Foundation/MachineStatusView/Tests/MachineStatusViewTests/MonitorHistoryStoreTests.swift`、`MonitorAlertTests.swift`。
+- 新增 `Foundation/MachineStatus/Tests/MachineStatusTests/ExtendedMetricsTests.swift`（13 个用例）与
+  `Foundation/MachineStatusView/Tests/MachineStatusViewTests/MonitorHistoryStoreTests.swift`（7 个用例）、`MonitorAlertTests.swift`（4 个用例）。
 - 本地 `ios-build Application/TamioMobile`（`XCODE_XCCONFIG_FILE=/tmp/noicon.xcconfig`）→ `** BUILD SUCCEEDED **`；
   每跑满 3 次清一次 `Application/TamioMobile/build/x86sim`。
 - 云端 `swift-tests`（含 MachineStatus、MachineStatusView、TamioModule）+ `build-simulator` 结果见交付时的 CI 链接。
