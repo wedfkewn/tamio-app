@@ -11,7 +11,7 @@ the user. To release, rename that heading to the version and date
 (`## [0.2.0] - 2026-11-02`), set `MARKETING_VERSION` to match, and tag
 `v0.2.0`.
 
-## [Unreleased]
+## [0.11.0] - 2026-12-19
 
 ### Added
 - **A server status widget for the Home Screen and Lock Screen, and Live Activities for SFTP transfers, batch commands and long-running ops tasks.** The new WidgetKit widget shows each server's online state and CPU / memory / disk usage (plus recently used servers) from a redacted App Group snapshot — names, host:port and percentages only, never a credential — and a tap opens that server's detail page. The three Live Activities follow the real transfer queue, batch execution and firewall rollback countdown / package operations, and nothing is kept alive in the background.
@@ -37,6 +37,10 @@ the user. To release, rename that heading to the version and date
 - **Tmux sessions can be listed, created, renamed, closed and reattached** over an ordinary SSH connection, without installing anything, and without requiring tmux to be present (a server without it is reported as not installed; an unanswered check is left unknown rather than guessed).
 - **Pinned snippets, parameter templates and a client-side command history.** Snippets can be pinned to the top of the list on both apps and can carry `{{name}}` / `{{name:default}}` placeholders filled in when they run; the terminal keeps its own list of the commands typed on each server, searchable and starrable. The history lives in memory only and skips password-style prompts, so typed secrets are never recorded.
 - **Jump-host chains read as a path** ("My-Mac → bastion → jump-2 → target") and report cycles or missing hops.
+
+### Notes
+- **Sideloading the IPA: keep the `group.sb.moe.tamio` App Group entitlement when re-signing.** If the re-sign drops it, the Home Screen and Lock Screen widgets stay empty (everything else still works; Live Activities do not use the App Group).
+- **This release is iOS / iPadOS only — no macOS DMG is built.** Please walk through the on-device checklist in [docs/upgrade/known-limitations.md §8](https://github.com/wedfkewn/tamio-app/blob/main/docs/upgrade/known-limitations.md): widgets, Live Activities, notifications, Spotlight, Shortcuts and iPad multi-window were verified by build and unit tests only, not on a physical device.
 
 ## [0.10.2] - 2026-12-18
 

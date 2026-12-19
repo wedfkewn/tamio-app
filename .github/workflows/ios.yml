@@ -18,6 +18,10 @@ on:
         description: "Package IPA + DMG and publish to GitHub Releases"
         type: boolean
         default: true
+      build_macos:
+        description: "Also package the macOS DMG and include it in the release (manual dispatch only)"
+        type: boolean
+        default: false
       upload_testflight:
         description: "Archive and upload to TestFlight (requires App Store Connect secrets)"
         type: boolean
@@ -96,8 +100,7 @@ jobs:
 
   # Paused on the owner's instruction: macOS is not compiled on every push
   # ("先不编译 mac，等后续我有要求了再编译"). The job stays here and runs
-  # when the workflow is dispatched by hand (Actions -> Run workflow);
-  # the tag-driven build-macos-release below is untouched.
+  # when the workflow is dispatched by hand (Actions -> Run workflow).
   build-macos:
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
@@ -185,7 +188,10 @@ jobs:
           if-no-files-found: error
 
   build-macos-release:
-    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    # v0.11.0 is an iOS-only release: a v* tag publishes the .ipa alone. The
+    # DMG stays available by hand: dispatch with publish_release and
+    # build_macos both true.
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true && inputs.build_macos == true
     runs-on: macos-26
     timeout-minutes: 60
     outputs:
@@ -234,6 +240,7 @@ jobs:
 
   publish-release:
     needs: [build-ios-release, build-macos-release]
+    if: always() && needs.build-ios-release.result == 'success' && (needs.build-macos-release.result == 'success' || needs.build-macos-release.result == 'skipped')
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -254,12 +261,13 @@ jobs:
           path: .
 
       - name: Download macOS DMG artifact
+        if: needs.build-macos-release.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: macos-dmg
           path: .
 
-      - name: Publish IPA & DMG to GitHub Release
+      - name: Publish iOS IPA (and macOS DMG when built) to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -290,16 +298,21 @@ jobs:
             echo "---"
             echo "### Downloads"
             echo "- **iOS / iPadOS**: \`${IPA}\` (unsigned sideloadable IPA for AltStore, SideStore, Sideloadly, Feather, or TrollStore)"
-            echo "- **macOS**: \`${DMG}\` (ad-hoc signed DMG; right-click → Open on first launch if Gatekeeper prompts)"
+            if [[ -n "${DMG}" ]]; then
+              echo "- **macOS**: \`${DMG}\` (ad-hoc signed DMG; right-click → Open on first launch if Gatekeeper prompts)"
+            fi
           } >> "$NOTES_FILE"
 
-          ASSETS=("$IPA" "$DMG")
-          if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
-            printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle.key"
-            SPARKLE_KEY_FILE="$RUNNER_TEMP/sparkle.key" \
-              bash Workflow/Scripts/appcast.sh "$DMG" "$TAG" > appcast.xml
-            rm -f "$RUNNER_TEMP/sparkle.key"
-            ASSETS+=("appcast.xml")
+          ASSETS=("$IPA")
+          if [[ -n "${DMG}" ]]; then
+            ASSETS+=("$DMG")
+            if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+              printf '%s' "$SPARKLE_PRIVATE_KEY" > "$RUNNER_TEMP/sparkle.key"
+              SPARKLE_KEY_FILE="$RUNNER_TEMP/sparkle.key" \
+                bash Workflow/Scripts/appcast.sh "$DMG" "$TAG" > appcast.xml
+              rm -f "$RUNNER_TEMP/sparkle.key"
+              ASSETS+=("appcast.xml")
+            fi
           fi
 
           gh release create "$TAG" "${ASSETS[@]}" \
