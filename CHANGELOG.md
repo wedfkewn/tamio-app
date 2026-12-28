@@ -11,6 +11,11 @@ the user. To release, rename that heading to the version and date
 (`## [0.2.0] - 2026-11-02`), set `MARKETING_VERSION` to match, and tag
 `v0.2.0`.
 
+## [Unreleased]
+
+### Added
+- **External app connectivity and latency card on the iOS / iPadOS Home overview.** Pick any monitored SSH server as the exit node and probe major external services (Google, YouTube, GitHub, Cloudflare, Apple, Netflix, Discord, Wikipedia, Telegram DC1–DC5, plus ChatGPT / Claude / Gemini web reachability domains) agentlessly over the existing monitor session in a single throttled remote script. Results report TCP handshake, TLS handshake, TTFB, total duration, real HTTP status codes (distinguishing 2xx/3xx reachable from 403/429/451/5xx restricted), and honest failure classes (`DNS`, `Refused`, `TLS`, `Timeout`, `Error`, or `Unknown` when remote tools or the SSH session are unavailable), with a detail and target management sheet for adding, editing, toggling, or resetting custom targets.
+
 ## [0.11.0] - 2026-12-19
 
 ### Added

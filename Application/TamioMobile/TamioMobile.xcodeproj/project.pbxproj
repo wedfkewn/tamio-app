@@ -119,6 +119,8 @@
 		F12FE45CC63B1EE1A9069CA9 /* RemoteFilePreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB915C69D519104AEEE2B309 /* RemoteFilePreviewView.swift */; };
 		F2DC9ADD464C60FC448CD314 /* PickMachineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65075A1779401EEEF376382D /* PickMachineView.swift */; };
 		F3C38571FFF212D29904E756 /* SnippetExecuteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D13A01158679F48CE0129B /* SnippetExecuteView.swift */; };
+		A1C07E011111222233334444 /* MobileAppConnectivityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C07E021111222233334444 /* MobileAppConnectivityCard.swift */; };
+		A1C07E031111222233334444 /* MobileAppConnectivityDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C07E041111222233334444 /* MobileAppConnectivityDetailView.swift */; };
 		FA5A1A8E8F08D0518F087410 /* MobileHomeOverviewDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBB2E285CBBF9CC0C3000C39 /* MobileHomeOverviewDashboard.swift */; };
 		FBA1C8A73693B03C11EF9A16 /* TerminalContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9BA9F4A07B488AAF6598395 /* TerminalContext.swift */; };
 		FC965F20F2F52A37C925ADE3 /* EditIdentityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 782647FC849AA1972DF57D2B /* EditIdentityView.swift */; };
@@ -265,6 +267,8 @@
 		F8D741EC979DB735AB7AB300 /* MobileSSHFlightOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileSSHFlightOverlay.swift; sourceTree = "<group>"; };
 		F9584CB384EE3A519BFF9CFD /* TamioSessionAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TamioSessionAttributes.swift; sourceTree = "<group>"; };
 		FA961615BD8D9E15934F350C /* EditSnippetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditSnippetView.swift; sourceTree = "<group>"; };
+		A1C07E021111222233334444 /* MobileAppConnectivityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileAppConnectivityCard.swift; sourceTree = "<group>"; };
+		A1C07E041111222233334444 /* MobileAppConnectivityDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileAppConnectivityDetailView.swift; sourceTree = "<group>"; };
 		FBB2E285CBBF9CC0C3000C39 /* MobileHomeOverviewDashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MobileHomeOverviewDashboard.swift; sourceTree = "<group>"; };
 		FE2918D5016A37AE2B40721F /* PickIdentityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickIdentityView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -508,6 +512,8 @@
 			children = (
 				F0AB61E60BFB0A594CA2A312 /* ContentView.swift */,
 				89C1D6ECE5A84D6450A252BD /* HomeView.swift */,
+				A1C07E021111222233334444 /* MobileAppConnectivityCard.swift */,
+				A1C07E041111222233334444 /* MobileAppConnectivityDetailView.swift */,
 				B7273F0D1CF600BE7EF3EB28 /* MobileHomeGlobeView.swift */,
 				FBB2E285CBBF9CC0C3000C39 /* MobileHomeOverviewDashboard.swift */,
 			);
@@ -843,6 +849,8 @@
 				9A9CD0229F5EE87AAE9E831A /* LicenseView.swift in Sources */,
 				A685A139E69615E15B5C3FEE /* LogRedirect.swift in Sources */,
 				3CDC5599B14331975E4092C5 /* LogView.swift in Sources */,
+				A1C07E011111222233334444 /* MobileAppConnectivityCard.swift in Sources */,
+				A1C07E031111222233334444 /* MobileAppConnectivityDetailView.swift in Sources */,
 				26461F21A6A78EB7B0772FA0 /* MobileHomeGlobeView.swift in Sources */,
 				FA5A1A8E8F08D0518F087410 /* MobileHomeOverviewDashboard.swift in Sources */,
 				6C832FD86818CC9C0A442329 /* MobileSSHFlightOverlay.swift in Sources */,

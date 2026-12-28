@@ -104,6 +104,13 @@ struct MobileHomeOverviewDashboard: View {
 
             // Row 3: servers whose latest reading crossed a threshold.
             MonitorFleetAlertsCard(sessions: sessions)
+
+            // Row 4: external app reachability & latency probed from a selected SSH node.
+            MobileAppConnectivityCard(
+                machines: machines,
+                sessions: sessions,
+                isWide: isWide
+            )
         }
         .onChange(of: machines, initial: true) { _, _ in
             model.bind(machines: machines, sessions: sessions)

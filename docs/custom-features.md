@@ -105,3 +105,12 @@
 | iPad 多窗口（`UIApplicationSupportsMultipleScenes` 已开，manifest 核对） | `Application/TamioMobile/project.yml` |
 | 阶段五审查 P2 修复（延迟监控 token、onDisappear 停止、诊断统一 dialTarget + Target 行、NSLocalNetworkUsageDescription） | `Networking/LatencyMonitorCenter.swift`、`NetworkToolsView.swift`、`SSHConnectionDiagnostics.swift`、`project.yml` |
 | Handoff 评估（不接入） / 终版文档 | `docs/upgrade/phase-6-handoff-eval.md`、`phase-6-plan.md`、`feature-matrix.md`、`architecture.md`、`known-limitations.md` |
+
+## 主页外网应用连通性与延迟检测（iOS / iPadOS）
+
+| 功能 | 位置 |
+|---|---|
+| 远端无代理连通性探测模块（模型/默认清单含 Telegram DC1–DC5、严格 URL 与 `host:port` 安全校验、单脚本限并发探针与解析、UserDefaults 持久化、`NSRemoteShell` 执行器） | `Foundation/TamioModule/Sources/TamioModule/Connectivity/` |
+| 主页「节点一览」外网应用连通性卡片与详情/自定义目标管理页（仅 iOS / iPadOS，复用 `MonitorSession.withShell`） | `Application/TamioMobile/TamioMobile/Interface/Navigator/{MobileAppConnectivityCard,MobileAppConnectivityDetailView}.swift`、`MobileHomeOverviewDashboard.swift` |
+| 单元测试（URL/TCP 防注入校验、命令构造与 `ShellQuote`、HTTP/TCP/失败分类/缺失工具解析、持久化） | `Foundation/TamioModule/Tests/TamioModuleTests/AppConnectivityTests.swift` |
+| iOS 5 语种本地化（+70 条）与功能文档 | `Application/TamioMobile/TamioMobile/Resources/Localizable.xcstrings`、`docs/upgrade/app-connectivity.md` |
