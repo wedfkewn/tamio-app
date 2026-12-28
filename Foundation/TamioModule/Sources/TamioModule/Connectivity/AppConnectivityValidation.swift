@@ -130,11 +130,18 @@ public enum AppConnectivityValidator {
         if components.user != nil || components.password != nil {
             return .failure(.userinfoNotAllowed)
         }
-        guard let host = components.host, !host.isEmpty else {
+        guard let rawHost = components.host, !rawHost.isEmpty else {
             return .failure(.missingHost)
         }
-        guard isValidHost(host) else {
-            return .failure(.invalidHost)
+        // Darwin's URLComponents.host retains brackets around IPv6 literals
+        // ("[2606:4700:4700::1111]") while Linux strips them; accept both.
+        let host: String
+        if rawHost.hasPrefix("["), rawHost.hasSuffix("]"), rawHost.count >= 2 {
+            host = String(rawHost.dropFirst().dropLast())
+            guard isValidIPv6(host) else { return .failure(.invalidHost) }
+        } else {
+            host = rawHost
+            guard isValidHost(host) else { return .failure(.invalidHost) }
         }
         if let port = components.port {
             guard (1 ... 65535).contains(port) else {
