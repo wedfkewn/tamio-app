@@ -11,6 +11,7 @@
 import Combine
 import MachineStatus
 import MachineStatusView
+import os
 import SwiftUI
 import TamioDesign
 import TamioModule
@@ -22,6 +23,9 @@ final class MobileAppConnectivityController: ObservableObject {
     static let shared = MobileAppConnectivityController()
 
     @Published private(set) var probingMachineID: RDMachine.ID?
+    @Published private(set) var probingMachineName: String?
+    private var activeRunID: UUID?
+    private var activeCancelFlag: OSAllocatedUnfairLock<Bool>?
     private var activeTask: Task<Void, Never>?
 
     var isProbing: Bool { probingMachineID != nil }
@@ -31,13 +35,18 @@ final class MobileAppConnectivityController: ObservableObject {
     }
 
     func runProbe(for session: MonitorSession, store: AppConnectivityStore = .shared) {
-        activeTask?.cancel()
+        cancel()
 
+        let runID = UUID()
+        let cancelFlag = OSAllocatedUnfairLock(initialState: false)
         let machineID = session.machine.id
         let machineName = session.machine.name
         let targets = store.targets
         let options = AppConnectivityProbeOptions.default
+        activeRunID = runID
+        activeCancelFlag = cancelFlag
         probingMachineID = machineID
+        probingMachineName = machineName
 
         activeTask = Task { [weak self] in
             let report = await opsWithShell(session, timeout: options.overallTimeoutSeconds + 5) { shell in
@@ -46,53 +55,56 @@ final class MobileAppConnectivityController: ObservableObject {
                     targets: targets,
                     machineID: machineID,
                     machineName: machineName,
-                    options: options
+                    options: options,
+                    shouldContinue: { !cancelFlag.withLock { $0 } }
                 )
             }
 
-            guard let self else { return }
-            if Task.isCancelled {
-                if self.probingMachineID == machineID {
-                    self.probingMachineID = nil
-                }
-                return
-            }
+            guard let self, self.activeRunID == runID else { return }
 
-            if let report {
-                store.recordReport(report)
-            } else {
-                let reason: String
-                switch session.phase {
-                case let .failed(message) where !message.isEmpty:
-                    reason = message
-                case .connecting:
-                    reason = String(localized: "SSH monitor session is still connecting.")
-                case .closed:
-                    reason = String(localized: "SSH monitor session is closed.")
-                default:
-                    reason = String(localized: "SSH server did not answer in time.")
-                }
-                store.recordReport(
-                    AppConnectivityParser.unavailableReport(
-                        targets: targets,
-                        machineID: machineID,
-                        machineName: machineName,
-                        reason: reason
+            let wasCancelled = Task.isCancelled || cancelFlag.withLock { $0 }
+            if !wasCancelled {
+                if let report {
+                    store.recordReport(report)
+                } else {
+                    let reason: String
+                    switch session.phase {
+                    case let .failed(message) where !message.isEmpty:
+                        reason = message
+                    case .connecting:
+                        reason = String(localized: "SSH monitor session is still connecting.")
+                    case .closed:
+                        reason = String(localized: "SSH monitor session is closed.")
+                    default:
+                        reason = String(localized: "SSH server did not answer in time.")
+                    }
+                    store.recordReport(
+                        AppConnectivityParser.unavailableReport(
+                            targets: targets,
+                            machineID: machineID,
+                            machineName: machineName,
+                            reason: reason
+                        )
                     )
-                )
+                }
             }
 
-            if self.probingMachineID == machineID {
-                self.probingMachineID = nil
-            }
+            self.activeRunID = nil
+            self.activeCancelFlag = nil
             self.activeTask = nil
+            self.probingMachineID = nil
+            self.probingMachineName = nil
         }
     }
 
     func cancel() {
+        activeCancelFlag?.withLock { $0 = true }
+        activeCancelFlag = nil
         activeTask?.cancel()
         activeTask = nil
+        activeRunID = nil
         probingMachineID = nil
+        probingMachineName = nil
     }
 }
 
@@ -232,7 +244,10 @@ enum AppConnectivityPresentation {
         if let preferredID, let exact = machines.first(where: { $0.id == preferredID }) {
             return exact
         }
-        let sessionByMachine = Dictionary(uniqueKeysWithValues: sessions.map { ($0.machine.id, $0) })
+        let sessionByMachine = Dictionary(
+            sessions.map { ($0.machine.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let connected = machines
             .compactMap { machine -> (RDMachine, MonitorSession)? in
                 guard let session = sessionByMachine[machine.id], session.phase == .connected else { return nil }
@@ -313,6 +328,28 @@ struct MobileAppConnectivityCard: View {
         VStack(alignment: .leading, spacing: 10) {
             headerRow
             nodeSelectorRow
+            if controller.isProbing && !isProbingSelected, let activeName = controller.probingMachineName {
+                HStack(spacing: 8) {
+                    ProgressView()
+                        .controlSize(.mini)
+                    Text(String(localized: "Probing external targets from \(activeName)…"))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button(String(localized: "Cancel")) {
+                        HapticsPreference.impact()
+                        controller.cancel()
+                    }
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Color.accentColor)
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
             cardBody
         }
         .padding(13)
@@ -406,7 +443,7 @@ struct MobileAppConnectivityCard: View {
     }
 
     private var canRunProbe: Bool {
-        live.isEnabled && selectedSession != nil && !store.enabledTargets.isEmpty && !controller.isProbing
+        live.isEnabled && selectedSession != nil && !store.enabledTargets.isEmpty
     }
 
     // MARK: - SSH Node Selector Row

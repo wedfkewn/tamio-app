@@ -119,6 +119,9 @@ public enum AppConnectivityValidator {
         if containsUnsafeTargetCharacters(trimmed) {
             return .failure(.containsUnsafeCharacters)
         }
+        if hasBracketsOutsideIPv6Host(in: trimmed) {
+            return .failure(.containsUnsafeCharacters)
+        }
 
         guard let components = URLComponents(string: trimmed) else {
             return .failure(.unsupportedScheme)
@@ -151,7 +154,10 @@ public enum AppConnectivityValidator {
             return .failure(.invalidPort)
         }
 
-        // Reject fragments and ensure URL string still round-trips cleanly.
+        // Reject fragments (including a bare trailing `#`) and ensure URL round-trips cleanly.
+        if components.fragment != nil || trimmed.contains("#") {
+            return .failure(.containsUnsafeCharacters)
+        }
         guard components.url != nil else {
             return .failure(.invalidHost)
         }
@@ -257,6 +263,27 @@ public enum AppConnectivityValidator {
         copy.name = validName
         copy.target = normalizedTarget
         return .success(copy)
+    }
+
+    /// Allows `[`/`]` only around the authority's IPv6 literal host; rejects
+    /// glob brackets anywhere in path, query, fragment, hostname or port.
+    private static func hasBracketsOutsideIPv6Host(in urlString: String) -> Bool {
+        guard let schemeRange = urlString.range(of: "://") else {
+            return urlString.contains("[") || urlString.contains("]")
+        }
+        let afterScheme = urlString[schemeRange.upperBound...]
+        let authorityEnd = afterScheme.firstIndex(where: { $0 == "/" || $0 == "?" || $0 == "#" }) ?? afterScheme.endIndex
+        let authority = afterScheme[..<authorityEnd]
+        let rest = afterScheme[authorityEnd...]
+        if rest.contains("[") || rest.contains("]") {
+            return true
+        }
+        if authority.hasPrefix("["), let close = authority.firstIndex(of: "]") {
+            let inside = authority[authority.index(after: authority.startIndex) ..< close]
+            let tail = authority[authority.index(after: close)...]
+            return inside.contains("[") || inside.contains("]") || tail.contains("[") || tail.contains("]")
+        }
+        return authority.contains("[") || authority.contains("]")
     }
 
     /// Catches URLs like `https://example.com:0/` or `https://example.com:99999/`

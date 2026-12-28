@@ -51,7 +51,7 @@ struct MobileAppConnectivityDetailView: View {
     }
 
     private var canRunProbe: Bool {
-        live.isEnabled && selectedSession != nil && !store.enabledTargets.isEmpty && !controller.isProbing
+        live.isEnabled && selectedSession != nil && !store.enabledTargets.isEmpty
     }
 
     var body: some View {
@@ -162,6 +162,22 @@ struct MobileAppConnectivityDetailView: View {
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if controller.isProbing && !isProbingSelected, let activeName = controller.probingMachineName {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text(String(localized: "Probing external targets from \(activeName)…"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button(String(localized: "Cancel")) {
+                        HapticsPreference.impact()
+                        controller.cancel()
+                    }
+                    .font(.footnote.weight(.semibold))
                 }
             }
 

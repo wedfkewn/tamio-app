@@ -95,6 +95,13 @@ final class AppConnectivityTests: XCTestCase {
             ("https://example.com/a&b=1", .containsUnsafeCharacters),
             ("https://example.com/'quote'", .containsUnsafeCharacters),
             ("https://example.com/\"quote\"", .containsUnsafeCharacters),
+            ("https://example.com/[1-10]", .containsUnsafeCharacters),
+            ("https://example.com/status?range=[1-5]", .containsUnsafeCharacters),
+            ("https://example.com/#frag", .containsUnsafeCharacters),
+            ("https://example.com/#", .containsUnsafeCharacters),
+            ("https://example.com/#[1-10]", .containsUnsafeCharacters),
+            ("https://example[1-2].com/", .containsUnsafeCharacters),
+            ("https://[2606:4700:4700::1111]/[1-10]", .containsUnsafeCharacters),
             ("https://example.com:0/", .invalidPort),
             ("https://example.com:65536/", .invalidPort),
             ("https://-badhost.com/", .invalidHost),
@@ -240,7 +247,44 @@ final class AppConnectivityTests: XCTestCase {
         XCTAssertTrue(cmd.contains("--connect-timeout 3"))
         XCTAssertTrue(cmd.contains("--max-time 5"))
         XCTAssertTrue(cmd.contains("LC_ALL=C"))
-        XCTAssertTrue(cmd.contains("wait"))
+        XCTAssertTrue(cmd.contains("wait $_pids"))
+
+        // P1-2: both HEAD and GET curl calls disable globbing and lock protocols to http/https
+        let hardenedCurlFlags = "-g --proto =http,https --proto-redir =http,https -- \"$_url\""
+        XCTAssertEqual(cmd.components(separatedBy: hardenedCurlFlags).count - 1, 2)
+
+        // P1-3: trap covers EXIT, HUP, INT, PIPE and TERM with PID cleanup
+        XCTAssertTrue(cmd.contains("cleanup() {"))
+        XCTAssertTrue(cmd.contains("trap - EXIT HUP INT TERM PIPE"))
+        XCTAssertTrue(cmd.contains("HUP"))
+        XCTAssertTrue(cmd.contains("PIPE"))
+        XCTAssertTrue(cmd.contains("_pids=\"$_pids $!\""))
+
+        // P2-2: python3 TCP probe shares a single deadline and records winning connect time
+        XCTAssertTrue(cmd.contains("deadline = t0 + t"))
+        XCTAssertTrue(cmd.contains("remaining = deadline - time.monotonic()"))
+        XCTAssertTrue(cmd.contains("tcp_dt = c1 - c0"))
+    }
+
+    func testGeneratedScriptPassesPOSIXSyntaxCheck() throws {
+        guard FileManager.default.isExecutableFile(atPath: "/bin/sh") else {
+            throw XCTSkip("/bin/sh is not available")
+        }
+        let script = try XCTUnwrap(AppConnectivityScriptBuilder.buildCommand(targets: AppConnectivityDefaults.targets))
+        let tempURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tamio-app-conn-syntax-\(UUID().uuidString).sh")
+        try script.write(to: tempURL, atomically: true, encoding: .utf8)
+        defer { try? FileManager.default.removeItem(at: tempURL) }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = ["-n", tempURL.path]
+        let errPipe = Pipe()
+        process.standardError = errPipe
+        try process.run()
+        process.waitUntilExit()
+        let stderr = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        XCTAssertEqual(process.terminationStatus, 0, "sh -n failed: \(stderr)")
     }
 
     func testScriptBuilderReturnsNilWhenNoEnabledValidTargets() {
@@ -443,7 +487,99 @@ final class AppConnectivityTests: XCTestCase {
         XCTAssertEqual(partialReport.samples[1].tcpMs ?? -1, 25.0, accuracy: 0.01)
     }
 
+    func testParserHandlesDuplicateIDsExit63Status451NoProbeToolAndUnavailableReport() {
+        // P2-1: duplicate target IDs must never trap and should deduplicate keeping the first entry
+        let dupFirst = AppConnectivityTarget(id: "dup", name: "First", kind: .https, target: "https://first.example/")
+        let dupSecond = AppConnectivityTarget(id: "dup", name: "Second", kind: .https, target: "https://second.example/")
+        let getFallbackTarget = AppConnectivityTarget(id: "get63", name: "LargePage", kind: .https, target: "https://large.example/")
+        let legalBlockTarget = AppConnectivityTarget(id: "geo451", name: "Blocked", kind: .https, target: "https://geo.example/")
+
+        let output = [
+            "@@TAMIO-APP-META@@\t1\tpython3",
+            "@@TAMIO-APP-PROBE@@\tdup\thttps\tHEAD\t0\t200\t0.002\t0.012\t0.042\t0.060\t0.062\t",
+            "@@TAMIO-APP-PROBE@@\tget63\thttps\tGET\t63\t200\t0.003\t0.018\t0.058\t0.080\t0.085\tcurl: (63) Maximum file size exceeded",
+            "@@TAMIO-APP-PROBE@@\tgeo451\thttps\tHEAD\t0\t451\t0.004\t0.024\t0.064\t0.090\t0.092\t",
+            "@@TAMIO-APP-DONE@@",
+        ].joined(separator: "\n")
+
+        let report = AppConnectivityParser.parse(
+            output: output,
+            targets: [dupFirst, dupSecond, getFallbackTarget, legalBlockTarget],
+            machineID: UUID(),
+            machineName: "Edge"
+        )
+        XCTAssertEqual(report.samples.count, 3)
+        XCTAssertEqual(report.samples[0].targetName, "First")
+        XCTAssertEqual(report.samples[0].status, .reachable)
+
+        // curl GET fallback exit 63 (CURLE_FILESIZE_EXCEEDED) with HTTP 200 is reachable
+        XCTAssertEqual(report.samples[1].status, .reachable)
+        XCTAssertEqual(report.samples[1].httpStatusCode, 200)
+        XCTAssertEqual(report.samples[1].exitCode, 63)
+        XCTAssertEqual(report.samples[1].usedMethod, "GET")
+
+        // HTTP 451 is honestly reported as restricted with real code
+        XCTAssertEqual(report.samples[2].status, .restricted)
+        XCTAssertEqual(report.samples[2].httpStatusCode, 451)
+
+        // No probe tools available on remote host -> .noProbeTool
+        let noToolTargets = [
+            AppConnectivityTarget(id: "google", name: "Google", kind: .https, target: "https://www.google.com/generate_204"),
+            AppConnectivityTarget(id: "dc1", name: "Telegram DC1", kind: .tcp, target: "149.154.175.53:443", category: .telegram),
+        ]
+        let noToolOutput = [
+            "@@TAMIO-APP-META@@\t0\tnone",
+            "@@TAMIO-APP-PROBE@@\tgoogle\thttps\tNO_CURL\t127\t000\t-\t-\t-\t-\t-\tcurl not found",
+            "@@TAMIO-APP-PROBE@@\tdc1\ttcp\tNO_TOOL\t127\t000\t-\t-\t-\t-\t-\tno tcp probe tool found",
+            "@@TAMIO-APP-DONE@@",
+        ].joined(separator: "\n")
+        let noToolReport = AppConnectivityParser.parse(
+            output: noToolOutput,
+            targets: noToolTargets,
+            machineID: UUID(),
+            machineName: "Bare"
+        )
+        XCTAssertEqual(noToolReport.remoteToolStatus, .noProbeTool)
+        XCTAssertEqual(noToolReport.unknownCount, 2)
+        XCTAssertTrue(noToolReport.samples.allSatisfy { $0.status == .unknown && $0.failureKind == .toolMissing && $0.primaryLatencyMs == nil })
+
+        // unavailableReport marks duplicate-deduped enabled targets as unknown/disconnected
+        let unavailable = AppConnectivityParser.unavailableReport(
+            targets: [dupFirst, dupSecond, legalBlockTarget],
+            machineID: UUID(),
+            machineName: "Down",
+            reason: "Probe cancelled"
+        )
+        XCTAssertEqual(unavailable.remoteToolStatus, .sshUnavailable)
+        XCTAssertEqual(unavailable.rawError, "Probe cancelled")
+        XCTAssertEqual(unavailable.samples.count, 2)
+        XCTAssertTrue(unavailable.samples.allSatisfy { $0.status == .unknown && $0.failureKind == .disconnected && $0.primaryLatencyMs == nil })
+    }
+
     // MARK: - Persistence Store
+
+    @MainActor
+    func testStoreDeduplicatesTargetsLoadedFromUserDefaults() throws {
+        let suiteName = "sb.moe.tamio.tests.appConnectivity.dedup.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let payload: [String: Any] = [
+            "version": 1,
+            "targets": [
+                ["id": "dup", "name": "First", "kind": "https", "target": "https://first.example/", "category": "custom", "isEnabled": true, "isBuiltIn": false],
+                ["id": "dup", "name": "Second", "kind": "https", "target": "https://second.example/", "category": "custom", "isEnabled": false, "isBuiltIn": false],
+                ["id": "unique", "name": "TCP", "kind": "tcp", "target": "1.1.1.1:443", "category": "custom", "isEnabled": true, "isBuiltIn": false],
+            ],
+        ]
+        defaults.set(try JSONSerialization.data(withJSONObject: payload), forKey: AppConnectivityStore.defaultStorageKey)
+
+        let store = AppConnectivityStore(defaults: defaults)
+        XCTAssertEqual(store.targets.count, 2)
+        XCTAssertEqual(store.targets[0].id, "dup")
+        XCTAssertEqual(store.targets[0].name, "First")
+        XCTAssertEqual(store.targets[1].id, "unique")
+    }
 
     @MainActor
     func testStoreAddUpdateToggleRemoveResetAndPersist() {

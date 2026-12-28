@@ -17,8 +17,19 @@ public enum AppConnectivityRunner {
         machineID: UUID,
         machineName: String,
         options: AppConnectivityProbeOptions = .default,
-        measuredAt: Date = Date()
+        measuredAt: Date = Date(),
+        shouldContinue: (@Sendable () -> Bool)? = nil
     ) -> AppConnectivityReport {
+        if let shouldContinue, !shouldContinue() {
+            return AppConnectivityParser.unavailableReport(
+                targets: targets,
+                machineID: machineID,
+                machineName: machineName,
+                reason: "Probe cancelled",
+                measuredAt: measuredAt
+            )
+        }
+
         guard shell.isConnected, shell.isAuthenticated else {
             return AppConnectivityParser.unavailableReport(
                 targets: targets,
@@ -48,7 +59,7 @@ public enum AppConnectivityRunner {
             withTimeout: NSNumber(value: options.overallTimeoutSeconds),
             withOnCreate: {},
             withOutput: { output.append($0) },
-            withContinuationHandler: nil
+            withContinuationHandler: shouldContinue
         )
 
         return AppConnectivityParser.parse(

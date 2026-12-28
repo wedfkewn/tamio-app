@@ -73,7 +73,29 @@ public enum AppConnectivityScriptBuilder {
         lines.append("set -u")
         lines.append("_tab=$(printf '\\t')")
         lines.append("_tmp=$(mktemp -d \"${TMPDIR:-/tmp}/tamio-probe.XXXXXX\") || exit 99")
-        lines.append("trap 'rm -rf \"$_tmp\"' EXIT INT TERM")
+        lines.append("_pids=''")
+        lines.append("cleanup() {")
+        lines.append("  _rc=${1:-$?}")
+        lines.append("  trap - EXIT HUP INT TERM PIPE")
+        lines.append("  if [ -n \"${_pids:-}\" ]; then")
+        lines.append("    for _p in $_pids; do")
+        lines.append("      kill -TERM \"$_p\" 2>\"$_tmp/cleanup.err\" || :")
+        lines.append("    done")
+        lines.append("    sleep 1")
+        lines.append("    for _p in $_pids; do")
+        lines.append("      kill -KILL \"$_p\" 2>\"$_tmp/cleanup.err\" || :")
+        lines.append("    done")
+        lines.append("    wait $_pids 2>\"$_tmp/cleanup.err\" || :")
+        lines.append("    _pids=''")
+        lines.append("  fi")
+        lines.append("  rm -rf \"$_tmp\"")
+        lines.append("  exit \"$_rc\"")
+        lines.append("}")
+        lines.append("trap 'cleanup \"$?\"' EXIT")
+        lines.append("trap 'cleanup 129' HUP")
+        lines.append("trap 'cleanup 130' INT")
+        lines.append("trap 'cleanup 141' PIPE")
+        lines.append("trap 'cleanup 143' TERM")
 
         // Detect available tools without swallowing stderr via 2>/dev/null.
         lines.append("_have_curl=0; if command -v curl >/dev/null; then _have_curl=1; fi")
@@ -99,12 +121,12 @@ public enum AppConnectivityScriptBuilder {
         lines.append("  fi")
         lines.append("  _fmt=\"%{http_code}${_tab}%{time_namelookup}${_tab}%{time_connect}${_tab}%{time_appconnect}${_tab}%{time_starttransfer}${_tab}%{time_total}\"")
         lines.append("  _ef=\"$_tmp/${_id}.err\"")
-        lines.append("  _out=$(curl -I -L --max-redirs 3 --connect-timeout \(ct) --max-time \(mt) -o /dev/null -sS -w \"$_fmt\" \"$_url\" 2>\"$_ef\")")
+        lines.append("  _out=$(curl -I -L --max-redirs 3 --connect-timeout \(ct) --max-time \(mt) -o /dev/null -sS -w \"$_fmt\" -g --proto =http,https --proto-redir =http,https -- \"$_url\" 2>\"$_ef\")")
         lines.append("  _rc=$?")
         lines.append("  _method='HEAD'")
         lines.append("  _code=$(printf '%s' \"$_out\" | cut -f1)")
         lines.append("  if [ \"$_rc\" -eq 0 ] && { [ \"$_code\" = '405' ] || [ \"$_code\" = '501' ] || [ \"$_code\" = '000' ]; }; then")
-        lines.append("    _out=$(curl -L --max-redirs 3 --max-filesize 262144 --connect-timeout \(ct) --max-time \(mt) -o /dev/null -sS -w \"$_fmt\" \"$_url\" 2>\"$_ef\")")
+        lines.append("    _out=$(curl -L --max-redirs 3 --max-filesize 262144 --connect-timeout \(ct) --max-time \(mt) -o /dev/null -sS -w \"$_fmt\" -g --proto =http,https --proto-redir =http,https -- \"$_url\" 2>\"$_ef\")")
         lines.append("    _rc=$?")
         lines.append("    _method='GET'")
         lines.append("  fi")
@@ -123,25 +145,34 @@ public enum AppConnectivityScriptBuilder {
         lines.append("import socket, sys, time")
         lines.append("h, p, t = sys.argv[1], int(sys.argv[2]), float(sys.argv[3])")
         lines.append("t0 = time.monotonic()")
+        lines.append("deadline = t0 + t")
         lines.append("try:")
         lines.append("    infos = socket.getaddrinfo(h, p, 0, socket.SOCK_STREAM)")
         lines.append("except socket.gaierror as e:")
         lines.append("    sys.stderr.write(str(e)); sys.exit(6)")
         lines.append("t1 = time.monotonic()")
+        lines.append("dns_dt = t1 - t0")
         lines.append("last_err = None")
         lines.append("for fam, stype, proto, _, sa in infos:")
+        lines.append("    remaining = deadline - time.monotonic()")
+        lines.append("    if remaining <= 0:")
+        lines.append("        if last_err is None:")
+        lines.append("            last_err = TimeoutError(\"timed out\")")
+        lines.append("        break")
         lines.append("    s = socket.socket(fam, stype, proto)")
-        lines.append("    s.settimeout(t)")
+        lines.append("    s.settimeout(remaining)")
+        lines.append("    c0 = time.monotonic()")
         lines.append("    try:")
         lines.append("        s.connect(sa)")
-        lines.append("        t2 = time.monotonic()")
+        lines.append("        c1 = time.monotonic()")
         lines.append("        s.close()")
-        lines.append("        print(f\"000\\t{t1-t0:.6f}\\t{t2-t0:.6f}\\t-\\t-\\t{t2-t0:.6f}\")")
+        lines.append("        tcp_dt = c1 - c0")
+        lines.append("        print(f\"000\\t{dns_dt:.6f}\\t{dns_dt + tcp_dt:.6f}\\t-\\t-\\t{c1 - t0:.6f}\")")
         lines.append("        sys.exit(0)")
         lines.append("    except Exception as e:")
         lines.append("        last_err = e")
         lines.append("        s.close()")
-        lines.append("if isinstance(last_err, TimeoutError) or isinstance(last_err, socket.timeout):")
+        lines.append("if isinstance(last_err, (TimeoutError, socket.timeout)):")
         lines.append("    sys.stderr.write(str(last_err)); sys.exit(28)")
         lines.append("if isinstance(last_err, ConnectionRefusedError):")
         lines.append("    sys.stderr.write(str(last_err)); sys.exit(7)")
@@ -169,7 +200,7 @@ public enum AppConnectivityScriptBuilder {
         lines.append("    printf '%s\\t%s\\ttcp\\tTCP\\t%s\\t%s\\t%s\\n' '\(probeMarker)' \"$_id\" \"$_rc\" \"$_out\" \"$_err\"")
         lines.append("  elif [ \"$_tcp_tool\" = 'curl' ]; then")
         lines.append("    _fmt=\"%{http_code}${_tab}%{time_namelookup}${_tab}%{time_connect}${_tab}-${_tab}-${_tab}%{time_total}\"")
-        lines.append("    _out=$(curl --connect-timeout \(ct) --max-time \(min(ct + 1, mt)) -o /dev/null -sS -w \"$_fmt\" \"telnet://${_curl_host}:${_port}\" </dev/null 2>\"$_ef\")")
+        lines.append("    _out=$(curl -g --connect-timeout \(ct) --max-time \(min(ct + 1, mt)) -o /dev/null -sS -w \"$_fmt\" -- \"telnet://${_curl_host}:${_port}\" </dev/null 2>\"$_ef\")")
         lines.append("    _rc=$?")
         lines.append("    _err=$(read_err \"$_ef\"); rm -f \"$_ef\"")
         lines.append("    if [ -z \"$_out\" ]; then _out=\"000${_tab}-${_tab}-${_tab}-${_tab}-${_tab}-\"; fi")
@@ -197,14 +228,17 @@ public enum AppConnectivityScriptBuilder {
                 let quotedCurlHost = ShellQuote.single(curlHost)
                 lines.append("probe_tcp \(quotedID) \(quotedHost) \(quotedPort) \(quotedCurlHost) &")
             }
+            lines.append("_pids=\"$_pids $!\"")
             inWave += 1
             if inWave >= concurrency {
-                lines.append("wait")
+                lines.append("wait $_pids")
+                lines.append("_pids=''")
                 inWave = 0
             }
         }
         if inWave > 0 {
-            lines.append("wait")
+            lines.append("wait $_pids")
+            lines.append("_pids=''")
         }
 
         lines.append("printf '%s\\n' '\(doneMarker)'")
@@ -224,8 +258,11 @@ public enum AppConnectivityParser {
         machineName: String,
         measuredAt: Date = Date()
     ) -> AppConnectivityReport {
-        let enabledTargets = targets.filter(\.isEnabled)
-        let targetByID = Dictionary(uniqueKeysWithValues: enabledTargets.map { ($0.id, $0) })
+        let enabledTargets = uniqueEnabledTargets(targets)
+        let targetByID = Dictionary(
+            enabledTargets.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         var hasCurl: Bool?
         var tcpTool: String?
@@ -358,7 +395,7 @@ public enum AppConnectivityParser {
         reason: String? = nil,
         measuredAt: Date = Date()
     ) -> AppConnectivityReport {
-        let enabledTargets = targets.filter(\.isEnabled)
+        let enabledTargets = uniqueEnabledTargets(targets)
         let samples = enabledTargets.map { target in
             AppConnectivitySample(
                 targetID: target.id,
@@ -580,6 +617,17 @@ public enum AppConnectivityParser {
             return .tls
         }
         return nil
+    }
+
+    private static func uniqueEnabledTargets(_ targets: [AppConnectivityTarget]) -> [AppConnectivityTarget] {
+        var seen = Set<String>()
+        var result: [AppConnectivityTarget] = []
+        for target in targets where target.isEnabled {
+            if seen.insert(target.id).inserted {
+                result.append(target)
+            }
+        }
+        return result
     }
 
     /// Parses a curl/python timing field in seconds; returns nil for `-`, empty,

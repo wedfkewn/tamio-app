@@ -55,11 +55,15 @@ public final class AppConnectivityStore: ObservableObject {
            let decoded = try? JSONDecoder().decode(AppConnectivityTargetsPayload.self, from: data),
            decoded.version <= AppConnectivityTargetsPayload.currentVersion
         {
+            var seenIDs = Set<String>()
             let sanitized = decoded.targets.compactMap { target -> AppConnectivityTarget? in
-                if case let .success(valid) = AppConnectivityValidator.validate(target) {
-                    return valid
+                guard case let .success(valid) = AppConnectivityValidator.validate(target) else {
+                    return nil
                 }
-                return nil
+                guard seenIDs.insert(valid.id).inserted else {
+                    return nil
+                }
+                return valid
             }
             targets = sanitized.isEmpty && !decoded.targets.isEmpty ? AppConnectivityDefaults.targets : sanitized
         } else {
